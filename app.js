@@ -9,6 +9,7 @@
 
   // -------------------- CONSTANTS & SAMPLE DATA --------------------
   const STORAGE_KEY = 'campusmeal_group_accounts_v1';
+  const THEME_STORAGE_KEY = 'campusmeal_theme_v1';
 
   const FOOD_CATEGORIES = ['All', 'Normal Food', 'Ugali', 'Chips', 'Bites', 'VIP'];
 
@@ -188,6 +189,29 @@
       el.style.transition = 'all 0.3s';
       setTimeout(() => el.remove(), 300);
     }, 3200);
+  }
+
+  function applyTheme(theme) {
+    const allowed = ['light', 'dark', 'system'];
+    const selected = allowed.includes(theme) ? theme : 'system';
+    document.body.dataset.theme = selected;
+    document.documentElement.style.colorScheme = selected === 'system' ? 'light dark' : selected;
+    document.querySelectorAll('[data-theme-choice]').forEach(button => {
+      const active = button.dataset.themeChoice === selected;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function loadThemePreference() {
+    let theme = 'system';
+    try { theme = localStorage.getItem(THEME_STORAGE_KEY) || 'system'; } catch {}
+    applyTheme(theme);
+  }
+
+  function setThemePreference(theme) {
+    applyTheme(theme);
+    try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch {}
   }
 
   function $(sel) { return document.querySelector(sel); }
@@ -1103,6 +1127,9 @@
 
   // -------------------- EVENT BINDING --------------------
   function bindEvents() {
+    document.querySelectorAll('[data-theme-choice]').forEach(button => {
+      button.addEventListener('click', () => setThemePreference(button.dataset.themeChoice));
+    });
     // Logout buttons
     ['logout-student', 'logout-cashier', 'logout-manager', 'logout-admin'].forEach(id => {
       const btn = document.getElementById(id);
@@ -1246,6 +1273,7 @@
 
   // -------------------- INIT --------------------
   function init() {
+    loadThemePreference();
     loadState();
     bindEvents();
     updateCartBadge();
