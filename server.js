@@ -130,10 +130,11 @@ app.post('/api/student/budget/funds',auth,studentOnly,adminLimit,(req,res)=>{
  if(description.length>120) return res.status(400).json({message:'Description must be 120 characters or fewer.'});
  const id=crypto.randomUUID();
  const add=db.transaction(()=>{
+  const exists=db.prepare('SELECT user_id FROM student_budgets WHERE user_id=?').get(req.user.id);
   db.prepare("INSERT INTO student_budgets(user_id,balance,total_added,total_spent) VALUES(?,?,?,0) ON CONFLICT(user_id) DO UPDATE SET balance=balance+excluded.balance,total_added=total_added+excluded.total_added,updated_at=CURRENT_TIMESTAMP")
    .run(req.user.id,amount,amount);
   db.prepare('INSERT INTO budget_transactions(id,user_id,type,amount,description) VALUES(?,?,?,?,?)')
-   .run(id,req.user.id,'TOP_UP',amount,description||'Budget funds added');
+   .run(id,req.user.id,exists?'TOP_UP':'ALLOCATION',amount,description||(exists?'Budget funds added':'Initial food budget allocation'));
  });
  try { add(); res.status(201).json(getStudentBudget(req.user.id)); }
  catch(e){ console.error('Budget funds update failed:',e); res.status(500).json({message:'Could not update the food budget.'}); }
