@@ -611,6 +611,41 @@
     });
   }
 
+  function exportManagerReport() {
+    const orders = getFilteredOrders();
+    if (orders.length === 0) {
+      toast('There are no orders in the selected period to export.', 'info');
+      return;
+    }
+
+    const columns = ['Order ID', 'Student', 'Order Date', 'Completed Date', 'Status', 'Items', 'Total (TZS)'];
+    const escapeCsv = value => {
+      const text = String(value ?? '');
+      return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    };
+    const rows = orders.map(order => [
+      order.id,
+      order.studentName,
+      formatDate(order.createdAt),
+      order.completedAt ? formatDate(order.completedAt) : '',
+      order.status,
+      order.items.map(item => `${item.name} x${item.qty}`).join('; '),
+      order.total
+    ]);
+    const csv = [columns, ...rows].map(row => row.map(escapeCsv).join(',')).join('\r\n');
+    const blob = new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const date = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `campusmeal-orders-${date}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast(`Exported ${orders.length} order record(s) to CSV.`, 'success');
+  }
+
   function renderManager() {
     const orders = getFilteredOrders();
     const completed = orders.filter(o => o.status === 'Completed');
@@ -874,6 +909,7 @@
       });
     });
     $('#manager-date-filter')?.addEventListener('change', renderManager);
+    $('#export-manager-report')?.addEventListener('click', exportManagerReport);
 
     // Admin nav
     $$('#admin-dashboard .nav-item').forEach(item => {
