@@ -1457,13 +1457,13 @@ th {
 .budget-panel p { color: var(--text-muted); line-height: 1.55; }
 .budget-panel h3 { margin: 0 0 1rem; }
 .budget-form,
-.budget-panel form { display: grid; gap: 0.75rem; max-width: 520px; }
+.budget-panel form, form.budget-panel { display: grid; gap: 0.75rem; max-width: 520px; }
 .budget-panel label { color: var(--text-muted); font-size: 0.85rem; font-weight: 600; }
 .budget-panel input {
   width: 100%;
   min-width: 0;
   padding: 0.8rem 0.9rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   border-radius: 10px;
   color: var(--text);
   background: var(--surface, rgba(255,255,255,0.04));
@@ -1489,7 +1489,7 @@ th {
   align-items: center;
   gap: 1rem;
   padding: 0.9rem 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--glass-border);
 }
 .budget-transaction:last-child { border-bottom: 0; }
 .budget-transaction div { display: grid; gap: 0.2rem; min-width: 0; }
