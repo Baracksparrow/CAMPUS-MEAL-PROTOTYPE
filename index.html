@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="campusmeal-google-client-id" content="__GOOGLE_CLIENT_ID__" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CampusMeal – Your campus. Your food. Your wallet.</title>
@@ -23,51 +24,12 @@
         <p class="tagline">Your campus. Your food. Your wallet.</p>
       </div>
 
-      <span class="demo-badge">ACADEMIC DEMONSTRATION</span>
+      <span class="demo-badge">SECURE CAMPUSMEAL ACCESS</span>
       <h2>Welcome to CampusMeal</h2>
-      <p class="login-hint">Choose the type of account you want to explore.</p>
-
-      <div class="account-picker">
-        <label for="student-account-select">Student demo account</label>
-        <select id="student-account-select">
-          <option value="s1">Michael Vitus</option>
-          <option value="s2">Happiness Kadume</option>
-          <option value="s3">Paskal Salaho</option>
-          <option value="s4">Lissa Alex</option>
-        </select>
-        <p>This selection is used only when you open the Student dashboard.</p>
-      </div>
-
-      <div class="role-grid" aria-label="Choose a demo role">
-        <button type="button" class="role-card" data-role="student">
-          <span class="role-icon" aria-hidden="true">🎓</span>
-          <span class="role-name">Student</span>
-          <span class="role-desc">Wallet, food menu and orders</span>
-          <span class="role-action">Open student demo</span>
-        </button>
-        <button type="button" class="role-card" data-role="cashier">
-          <span class="role-icon" aria-hidden="true">🧾</span>
-          <span class="role-name">Cashier</span>
-          <span class="role-desc">View and process food orders</span>
-          <span class="role-action">Open cashier demo</span>
-        </button>
-        <button type="button" class="role-card" data-role="manager">
-          <span class="role-icon" aria-hidden="true">📊</span>
-          <span class="role-name">Manager</span>
-          <span class="role-desc">Sales, performance and reports</span>
-          <span class="role-action">Open manager demo</span>
-        </button>
-        <button type="button" class="role-card" data-role="admin">
-          <span class="role-icon" aria-hidden="true">🛡️</span>
-          <span class="role-name">University Administrator</span>
-          <span class="role-desc">User accounts and role overview</span>
-          <span class="role-action">Open administrator demo</span>
-        </button>
-      </div>
-
-      <p class="footer-note login-disclaimer">
-        Demo access only · No password or real account is required.
-        This prototype uses sample data saved in this browser. It does not provide real authentication.
+      <p class="login-hint">Sign in with your registered Google account. Your access level is assigned by CampusMeal.</p>
+      <div id="google-signin-button" class="google-signin-wrap"></div>
+      <p id="auth-message" class="footer-note login-disclaimer" role="status">
+        Only accounts registered by the University Administrator can sign in.
       </p>
     </div>
   </section>
@@ -473,5 +435,6 @@
   </div>
 
   <script src="app.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer onload="initializeGoogleSignIn()"></script>
 </body>
 </html>
