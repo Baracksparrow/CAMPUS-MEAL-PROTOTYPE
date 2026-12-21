@@ -29,6 +29,9 @@ The server issues an eight-hour JWT in an HttpOnly, SameSite=Lax cookie. Protect
 - GET `/api/admin/users` – list accounts (University Administrator only).
 - POST `/api/admin/users` – provision an account (University Administrator only).
 - GET `/api/health` – health check.
+- GET `/api/student/budget` – retrieve the signed-in student's continuous food budget and recent activity.
+- POST `/api/student/budget/funds` – create an initial allocation or add funds.
+- POST `/api/student/budget/expenses` – record a food expense against the available budget.
 
 Example account creation request (requires administrator session):
 ```json
@@ -41,4 +44,6 @@ Allowed roles: Student, Cashier, Manager, UniversityAdmin. Allowed statuses: Act
 Deploy the Node app on a host with persistent disk storage; SQLite lives at `data/campusmeal.sqlite`. Configure the environment variables in the host dashboard, use HTTPS, set `NODE_ENV=production`, and register the production origin in Google Cloud Console. GitHub Pages cannot run this backend; the site and API need a Node-capable host.
 
 ## Prototype limitations
-The existing food, wallet and order workflows remain demonstration data stored in browser localStorage. This authentication backend does not make payments real or convert sample orders into live transactions.
+Student food budgets are stored per authenticated student in SQLite and have no expiry date. Students can create an initial allocation, add funds, record food expenses, and review recent budget activity. Expense entries are currently recorded manually; the demonstration checkout and sample orders are not yet connected to the budget ledger.
+
+The existing food ordering and wallet checkout workflows remain demonstration data stored in browser localStorage. This prototype does not process real payments or convert sample orders into live transactions.
