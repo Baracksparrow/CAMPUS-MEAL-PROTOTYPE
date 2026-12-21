@@ -47,6 +47,7 @@
         <button class="nav-item" data-view="student-reviews"><span class="nav-icon">⭐</span> Food Reviews</button>
         <button class="nav-item" data-view="student-cart"><span class="nav-icon">🛒</span> Cart <span id="cart-badge" class="badge hidden">0</span></button>
         <button class="nav-item" data-view="student-orders"><span class="nav-icon">📦</span> My Orders</button>
+        <button class="nav-item" data-view="student-budget"><span class="nav-icon">📈</span> Food Budget</button>
         <button class="nav-item" data-view="student-wallet"><span class="nav-icon">💳</span> Wallet</button>
       </nav>
       <div class="sidebar-footer">
@@ -182,6 +183,61 @@
           <button class="filter-btn" data-filter="Completed">Completed</button>
         </div>
         <div id="orders-list" class="orders-list"></div>
+      </div>
+
+      <!-- Student Food Budget -->
+      <div id="student-budget" class="view">
+        <div class="budget-intro glass">
+          <div>
+            <span class="stat-label">CONTINUOUS FOOD BUDGET</span>
+            <h3>Your food money, under control.</h3>
+            <p>No expiry date. Your budget stays active until you choose to change or close it.</p>
+          </div>
+        </div>
+        <div id="budget-loading" class="info-card glass">Loading your food budget…</div>
+        <div id="budget-empty" class="budget-panel glass hidden">
+          <h3>Start your food budget</h3>
+          <p>Allocate the amount you want to protect for meals. You can add more funds whenever you need them.</p>
+          <form id="budget-start-form" class="budget-form">
+            <label for="budget-start-amount">Initial food budget (TZS)</label>
+            <input id="budget-start-amount" type="number" min="100" max="100000000" step="1" placeholder="e.g. 150000" required />
+            <button class="btn-primary" type="submit">Create Food Budget</button>
+          </form>
+        </div>
+        <div id="budget-content" class="hidden">
+          <div class="budget-balance-card glass">
+            <span class="stat-label">AVAILABLE FOOD BUDGET</span>
+            <strong id="budget-balance">TZS 0</strong>
+            <p id="budget-health-message">Your food budget is ready.</p>
+          </div>
+          <div class="stats-row budget-stats">
+            <div class="stat-card glass"><span class="stat-label">Total Added</span><strong class="stat-value" id="budget-total-added">TZS 0</strong></div>
+            <div class="stat-card glass"><span class="stat-label">Food Spending</span><strong class="stat-value" id="budget-total-spent">TZS 0</strong></div>
+          </div>
+          <div class="budget-actions">
+            <form id="budget-topup-form" class="budget-panel glass">
+              <h3>Add food funds</h3>
+              <label for="budget-topup-amount">Amount (TZS)</label>
+              <input id="budget-topup-amount" type="number" min="100" max="100000000" step="1" required />
+              <label for="budget-topup-note">Note (optional)</label>
+              <input id="budget-topup-note" type="text" maxlength="120" placeholder="e.g. Monthly allowance" />
+              <button class="btn-primary" type="submit">Add Funds</button>
+            </form>
+            <form id="budget-expense-form" class="budget-panel glass">
+              <h3>Record food spending</h3>
+              <label for="budget-expense-amount">Amount (TZS)</label>
+              <input id="budget-expense-amount" type="number" min="1" max="100000000" step="1" required />
+              <label for="budget-expense-note">What did you spend on?</label>
+              <input id="budget-expense-note" type="text" maxlength="120" placeholder="e.g. Lunch - rice and beans" required />
+              <button class="btn-secondary" type="submit">Record Expense</button>
+              <p class="demo-note">Manual tracking for food purchases outside the CampusMeal order flow.</p>
+            </form>
+          </div>
+          <div class="budget-panel glass">
+            <h3>Budget activity</h3>
+            <div id="budget-transactions" class="budget-transactions"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Student Wallet -->
