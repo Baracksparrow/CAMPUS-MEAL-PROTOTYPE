@@ -52,6 +52,8 @@
     orders: [],
     activeCategory: 'All',
     orderFilter: 'all',
+    reviews: [],
+    reviewRating: 5,
   };
 
   // -------------------- PERSISTENCE --------------------
@@ -62,6 +64,7 @@
         const saved = JSON.parse(raw);
         state.studentAccounts = saved.studentAccounts || {};
         state.orders = saved.orders || [];
+        state.reviews = Array.isArray(saved.reviews) ? saved.reviews : [];
         state.walletVisible = saved.walletVisible !== false;
         const savedStudent = DEMO_USERS.find(user => user.id === saved.currentStudentId && user.role === 'Student') || DEMO_USERS.find(user => user.id === 's1');
         state.currentStudent = { id: savedStudent.id, name: savedStudent.name, firstName: savedStudent.name.split(' ')[0] };
@@ -88,6 +91,7 @@
         currentStudentId: state.currentStudent.id,
         studentAccounts: state.studentAccounts,
         orders: state.orders,
+        reviews: state.reviews,
         walletVisible: state.walletVisible,
       }));
     } catch (e) {
@@ -245,6 +249,7 @@
     const titles = {
       'student-home': 'Dashboard',
       'student-menu': 'Food Menu',
+      'student-reviews': 'Food Reviews',
       'student-cart': 'Shopping Cart',
       'student-orders': 'My Orders',
       'student-wallet': 'Digital Wallet',
@@ -309,6 +314,77 @@
         </div>
       </div>
     `).join('');
+  }
+
+  function escapeReviewText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
+
+  function renderReviews() {
+    const select = $('#review-food');
+    const currentValue = select.value;
+    select.innerHTML = FOOD_ITEMS.map(food =>
+      `<option value="${food.id}">${food.emoji} ${food.name}</option>`
+    ).join('');
+    if (FOOD_ITEMS.some(food => food.id === currentValue)) select.value = currentValue;
+
+    const picker = $('#rating-picker');
+    picker.querySelectorAll('[data-rating]').forEach(button => {
+      const rating = Number(button.dataset.rating);
+      button.classList.toggle('active', rating <= state.reviewRating);
+      button.setAttribute('aria-pressed', String(rating === state.reviewRating));
+    });
+
+    const count = state.reviews.length;
+    $('#reviews-count').textContent = `${count} ${count === 1 ? 'review' : 'reviews'}`;
+    const list = $('#reviews-list');
+    if (count === 0) {
+      list.innerHTML = '<div class="empty-state glass"><span class="empty-icon">⭐</span><h3>No reviews yet</h3><p>Be the first student to share an experience.</p></div>';
+      return;
+    }
+
+    const sorted = state.reviews.slice().sort((a, b) => b.createdAt - a.createdAt);
+    list.innerHTML = sorted.map(review => {
+      const food = FOOD_ITEMS.find(item => item.id === review.foodId);
+      const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+      return `
+        <article class="review-card glass">
+          <div class="review-card-top">
+            <div class="review-food-name">${food ? food.emoji + ' ' + food.name : 'Food item'}</div>
+            <time>${new Date(review.createdAt).toLocaleDateString()}</time>
+          </div>
+          <div class="review-stars" aria-label="${review.rating} out of 5 stars">${stars}</div>
+          <p class="review-author">${escapeReviewText(review.studentName)}</p>
+          ${review.comment ? `<p class="review-comment">${escapeReviewText(review.comment)}</p>` : '<p class="review-comment muted">No written comment.</p>'}
+        </article>`;
+    }).join('');
+  }
+
+  function submitReview(event) {
+    event.preventDefault();
+    const foodId = $('#review-food').value;
+    const food = FOOD_ITEMS.find(item => item.id === foodId);
+    const comment = $('#review-comment').value.trim();
+    if (!food) {
+      toast('Please choose a food item.', 'error');
+      return;
+    }
+    state.reviews.push({
+      id: 'REV-' + Date.now(),
+      foodId,
+      rating: state.reviewRating,
+      comment,
+      studentId: state.currentStudent.id,
+      studentName: state.currentStudent.name,
+      createdAt: Date.now(),
+    });
+    saveState();
+    $('#review-comment').value = '';
+    state.reviewRating = 5;
+    renderReviews();
+    toast('Thank you! Your review has been submitted.', 'success');
   }
 
   function addToCart(foodId) {
@@ -898,6 +974,7 @@
         if (item.dataset.view === 'student-menu') renderMenu();
         if (item.dataset.view === 'student-cart') renderCart();
         if (item.dataset.view === 'student-orders') renderStudentOrders();
+        if (item.dataset.view === 'student-reviews') renderReviews();
         if (item.dataset.view === 'student-wallet') updateWalletDisplays();
       });
     });
@@ -910,6 +987,14 @@
         if (goto.dataset.goto === 'student-menu') renderMenu();
         if (goto.dataset.goto === 'student-cart') renderCart();
         if (goto.dataset.goto === 'student-orders') renderStudentOrders();
+        if (goto.dataset.goto === 'student-reviews') renderReviews();
+      }
+
+      // Review star selection
+      const ratingButton = e.target.closest('[data-rating]');
+      if (ratingButton) {
+        state.reviewRating = Number(ratingButton.dataset.rating);
+        renderReviews();
       }
 
       // Add to cart
@@ -949,6 +1034,9 @@
 
     // Checkout
     $('#checkout-btn')?.addEventListener('click', checkout);
+
+    // Student food reviews
+    $('#review-form')?.addEventListener('submit', submitReview);
 
     // Wallet visibility
     $('#toggle-wallet-visibility')?.addEventListener('click', () => {
