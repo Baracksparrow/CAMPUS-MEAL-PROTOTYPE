@@ -1167,3 +1167,22 @@ th {
   .login-card { padding: 1.5rem 1.15rem; }
   .modal-actions { flex-direction: column; }
 }
+
+
+/* ========== Daily Sales Chart ========== */
+.chart-note {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  margin: -0.55rem 0 1rem;
+}
+.daily-sales-chart {
+  min-height: 190px;
+}
+.daily-sales-row {
+  grid-template-columns: 52px minmax(0, 1fr) 84px;
+}
+.chart-empty {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  padding: 1rem 0;
+}
