@@ -13,7 +13,7 @@
   <!-- Toast notifications -->
   <div id="toast-container"></div>
 
-  <!-- ========== ROLE SELECTION / DEMO LOGIN ========== -->
+  <!-- ========== DEMO ACCESS / LOGIN ========== -->
   <section id="login-screen" class="screen active">
     <div class="login-bg"></div>
     <div class="login-card glass">
@@ -22,42 +22,53 @@
         <h1>CampusMeal</h1>
         <p class="tagline">Your campus. Your food. Your wallet.</p>
       </div>
-     
+
+      <span class="demo-badge">ACADEMIC DEMONSTRATION</span>
       <h2>Welcome to CampusMeal</h2>
+      <p class="login-hint">Choose the type of account you want to explore.</p>
+
       <div class="account-picker">
-        <label for="student-account-select">Student account</label>
+        <label for="student-account-select">Student demo account</label>
         <select id="student-account-select">
           <option value="s1">Michael Vitus</option>
           <option value="s2">Happiness Kadume</option>
           <option value="s3">Paskal Salaho</option>
           <option value="s4">Lissa Alex</option>
         </select>
-        <p>Select your account, then continue as Student.</p>
+        <p>This selection is used only when you open the Student dashboard.</p>
       </div>
 
-      <div class="role-grid">
-        <button class="role-card" data-role="student">
-          <span class="role-icon">🎓</span>
-          <span class="role-name">Continue as Student</span>
-          <span class="role-desc">Michael · Happiness · Paskal · Lissa</span>
+      <div class="role-grid" aria-label="Choose a demo role">
+        <button type="button" class="role-card" data-role="student">
+          <span class="role-icon" aria-hidden="true">🎓</span>
+          <span class="role-name">Student</span>
+          <span class="role-desc">Wallet, food menu and orders</span>
+          <span class="role-action">Open student demo</span>
         </button>
-        <button class="role-card" data-role="cashier">
-          <span class="role-icon">🧾</span>
+        <button type="button" class="role-card" data-role="cashier">
+          <span class="role-icon" aria-hidden="true">🧾</span>
           <span class="role-name">Cashier</span>
-          <span class="role-desc">Process orders · Confirm completion</span>
+          <span class="role-desc">View and process food orders</span>
+          <span class="role-action">Open cashier demo</span>
         </button>
-        <button class="role-card" data-role="manager">
-          <span class="role-icon">📊</span>
+        <button type="button" class="role-card" data-role="manager">
+          <span class="role-icon" aria-hidden="true">📊</span>
           <span class="role-name">Manager</span>
-          <span class="role-desc">Sales · Analytics · Reports</span>
+          <span class="role-desc">Sales, performance and reports</span>
+          <span class="role-action">Open manager demo</span>
         </button>
-        <button class="role-card" data-role="admin">
-          <span class="role-icon">🛡️</span>
-          <span class="role-name">You · Administrator</span>
-          <span class="role-desc">Manage users · Roles · Overview</span>
+        <button type="button" class="role-card" data-role="admin">
+          <span class="role-icon" aria-hidden="true">🛡️</span>
+          <span class="role-name">University Administrator</span>
+          <span class="role-desc">User accounts and role overview</span>
+          <span class="role-action">Open administrator demo</span>
         </button>
       </div>
 
+      <p class="footer-note login-disclaimer">
+        Demo access only · No password or real account is required.
+        This prototype uses sample data saved in this browser. It does not provide real authentication.
+      </p>
     </div>
   </section>
 
