@@ -33,7 +33,11 @@ CREATE TABLE IF NOT EXISTS users (
 );
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 `);
-const addAdmin = db.prepare("INSERT OR IGNORE INTO users(id,email,name,role,status) VALUES(?,?,?,'UniversityAdmin','Active')");
+const addAdmin = db.prepare(`
+ INSERT INTO users(id,email,name,role,status)
+ VALUES(?,?,?,'UniversityAdmin','Active')
+ ON CONFLICT(email) DO UPDATE SET role='UniversityAdmin', status='Active'
+`);
 (process.env.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
  .forEach(email => addAdmin.run(crypto.randomUUID(), email, email.split('@')[0]));
 
@@ -94,6 +98,7 @@ app.post('/api/admin/users',auth,admin,adminLimit,(req,res)=>{
 });
 app.get('/api/health',(req,res)=>res.json({status:'ok'}));
 app.get('/',(req,res)=>{const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').replaceAll('__GOOGLE_CLIENT_ID__',GOOGLE_CLIENT_ID);res.type('html').send(html);});
-app.use(express.static(__dirname,{index:false,dotfiles:'deny'}));
+app.get('/app.js',(req,res)=>res.sendFile(path.join(__dirname,'app.js')));
+app.get('/styles.css',(req,res)=>res.sendFile(path.join(__dirname,'styles.css')));
 app.use((req,res)=>res.status(404).json({message:'Not found.'}));
 app.listen(PORT,()=>console.log('CampusMeal listening on port '+PORT));
