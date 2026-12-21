@@ -1233,3 +1233,10 @@ th {
     min-width: 0;
   }
 }
+
+.cashier-help {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  margin: 0 0 1rem;
+}
