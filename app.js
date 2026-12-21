@@ -8,7 +8,7 @@
   'use strict';
 
   // -------------------- CONSTANTS & SAMPLE DATA --------------------
-  const STORAGE_KEY = 'campusmeal_demo_v1';
+  const STORAGE_KEY = 'campusmeal_group_accounts_v1';
 
   const FOOD_CATEGORIES = ['All', 'Normal Food', 'Ugali', 'Chips', 'Bites', 'VIP'];
 
@@ -31,19 +31,21 @@
   ];
 
   const DEMO_USERS = [
-    { id: 's1', name: 'Juma Said', role: 'Student', status: 'Active', note: 'Demo student account' },
-    { id: 's2', name: 'Neema Hassan', role: 'Student', status: 'Active', note: 'Demo student account' },
-    { id: 's3', name: 'Baraka Mushi', role: 'Student', status: 'Active', note: 'Demo student account' },
+    { id: 's1', name: 'Michael Vitus', role: 'Student', status: 'Active', note: 'Group member' },
+    { id: 's2', name: 'Happiness Kadume', role: 'Student', status: 'Active', note: 'Group member' },
+    { id: 's3', name: 'Paskal Salaho', role: 'Student', status: 'Active', note: 'Group member' },
+    { id: 's4', name: 'Lissa Alex', role: 'Student', status: 'Active', note: 'Group member' },
+    { id: 'a1', name: 'You', role: 'Administrator', status: 'Active', note: 'Group administrator' },
     { id: 'c1', name: 'Amina Mwangi', role: 'Cashier', status: 'Active', note: 'Main cafeteria cashier' },
     { id: 'c2', name: 'Joseph Otieno', role: 'Cashier', status: 'Active', note: 'Evening shift' },
     { id: 'm1', name: 'David Kimaro', role: 'Manager', status: 'Active', note: 'Cafeteria manager' },
-    { id: 'a1', name: 'Esther Nkosi', role: 'Administrator', status: 'Active', note: 'University admin' },
   ];
 
   // -------------------- STATE --------------------
   let state = {
     currentRole: null,
-    currentStudent: { id: 's1', name: 'Juma Said', firstName: 'Juma' },
+    currentStudent: { id: 's1', name: 'Michael Vitus', firstName: 'Michael' },
+    studentAccounts: {},
     walletBalance: 25000,
     walletVisible: true,
     cart: [],
@@ -58,10 +60,14 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const saved = JSON.parse(raw);
-        state.walletBalance = saved.walletBalance ?? 25000;
-        state.cart = saved.cart || [];
+        state.studentAccounts = saved.studentAccounts || {};
         state.orders = saved.orders || [];
         state.walletVisible = saved.walletVisible !== false;
+        const savedStudent = DEMO_USERS.find(user => user.id === saved.currentStudentId && user.role === 'Student') || DEMO_USERS.find(user => user.id === 's1');
+        state.currentStudent = { id: savedStudent.id, name: savedStudent.name, firstName: savedStudent.name.split(' ')[0] };
+        const account = state.studentAccounts[state.currentStudent.id] || { walletBalance: 25000, cart: [] };
+        state.walletBalance = account.walletBalance;
+        state.cart = account.cart;
       }
     } catch (e) {
       console.warn('Could not load saved demo data', e);
@@ -74,9 +80,13 @@
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      state.studentAccounts[state.currentStudent.id] = {
         walletBalance: state.walletBalance,
         cart: state.cart,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        currentStudentId: state.currentStudent.id,
+        studentAccounts: state.studentAccounts,
         orders: state.orders,
         walletVisible: state.walletVisible,
       }));
@@ -91,7 +101,7 @@
       {
         id: 'ORD-1001',
         studentId: 's1',
-        studentName: 'Juma Said',
+        studentName: 'Michael Vitus',
         items: [
           { id: 'f1', name: 'Ugali & Beef Stew', price: 3500, qty: 1, emoji: '🍲' },
           { id: 'f10', name: 'Samosa (3pcs)', price: 1500, qty: 2, emoji: '🔺' },
@@ -104,7 +114,7 @@
       {
         id: 'ORD-1002',
         studentId: 's2',
-        studentName: 'Neema Hassan',
+        studentName: 'Happiness Kadume',
         items: [
           { id: 'f5', name: 'Chips & Chicken', price: 4500, qty: 1, emoji: '🍗' },
           { id: 'f11', name: 'Mandazi (4pcs)', price: 1000, qty: 1, emoji: '🍩' },
@@ -117,7 +127,7 @@
       {
         id: 'ORD-1003',
         studentId: 's3',
-        studentName: 'Baraka Mushi',
+        studentName: 'Paskal Salaho',
         items: [
           { id: 'f13', name: 'VIP Grilled Chicken', price: 8000, qty: 1, emoji: '👑' },
         ],
@@ -129,7 +139,7 @@
       {
         id: 'ORD-1004',
         studentId: 's1',
-        studentName: 'Juma Said',
+        studentName: 'Michael Vitus',
         items: [
           { id: 'f8', name: 'Pilau', price: 3500, qty: 2, emoji: '🍛' },
         ],
@@ -184,6 +194,15 @@
   }
 
   function loginAs(role) {
+    if (role === 'student') {
+      saveState();
+      const selectedId = $('#student-account-select')?.value || 's1';
+      const selected = DEMO_USERS.find(user => user.id === selectedId && user.role === 'Student') || DEMO_USERS[0];
+      state.currentStudent = { id: selected.id, name: selected.name, firstName: selected.name.split(' ')[0] };
+      const account = state.studentAccounts[selected.id] || { walletBalance: 25000, cart: [] };
+      state.walletBalance = account.walletBalance;
+      state.cart = account.cart;
+    }
     state.currentRole = role;
     const map = {
       student: 'student-dashboard',
@@ -205,7 +224,7 @@
       showAdminView('admin-users');
       renderAdmin();
     }
-    toast('Logged in as ' + role.charAt(0).toUpperCase() + role.slice(1) + ' (demo)', 'success');
+    toast(role === 'student' ? 'Welcome, ' + state.currentStudent.name : role === 'admin' ? 'Welcome, Administrator' : 'Logged in as ' + role, 'success');
   }
 
   function logout() {
@@ -861,7 +880,7 @@
   // -------------------- EVENT BINDING --------------------
   function bindEvents() {
     // Role selection
-    $$('.role-card').forEach(card => {
+    $('.role-card').forEach(card => {
       card.addEventListener('click', () => loginAs(card.dataset.role));
     });
 
