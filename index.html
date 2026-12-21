@@ -23,13 +23,23 @@
         <p class="tagline">Your campus. Your food. Your wallet.</p>
       </div>
      
-      <h2>Select Role</h2>
+      <h2>Welcome to CampusMeal</h2>
+      <div class="account-picker">
+        <label for="student-account-select">Student account</label>
+        <select id="student-account-select">
+          <option value="s1">Michael Vitus</option>
+          <option value="s2">Happiness Kadume</option>
+          <option value="s3">Paskal Salaho</option>
+          <option value="s4">Lissa Alex</option>
+        </select>
+        <p>Select your account, then continue as Student.</p>
+      </div>
 
       <div class="role-grid">
         <button class="role-card" data-role="student">
           <span class="role-icon">🎓</span>
-          <span class="role-name">Student</span>
-          <span class="role-desc">Order food · Manage wallet · View history</span>
+          <span class="role-name">Continue as Student</span>
+          <span class="role-desc">Michael · Happiness · Paskal · Lissa</span>
         </button>
         <button class="role-card" data-role="cashier">
           <span class="role-icon">🧾</span>
@@ -43,8 +53,8 @@
         </button>
         <button class="role-card" data-role="admin">
           <span class="role-icon">🛡️</span>
-          <span class="role-name">Administrator</span>
-          <span class="role-desc">Users · Roles · Overview</span>
+          <span class="role-name">You · Administrator</span>
+          <span class="role-desc">Manage users · Roles · Overview</span>
         </button>
       </div>
 
@@ -70,7 +80,7 @@
           <span class="avatar">JS</span>
           <div>
             <strong id="student-name">Juma Said</strong>
-            <small>Student · Demo</small>
+            <small>Student</small>
           </div>
         </div>
         <button id="logout-student" class="btn-ghost btn-sm">Switch Role</button>
@@ -337,7 +347,7 @@
           <span class="avatar">EN</span>
           <div>
             <strong>Esther Nkosi</strong>
-            <small>Administrator · Demo</small>
+            <small>University Administrator</small>
           </div>
         </div>
         <button id="logout-admin" class="btn-ghost btn-sm">Switch Role</button>
@@ -355,7 +365,7 @@
           <div class="stat-card glass"><span class="stat-label">Admins</span><strong class="stat-value" id="admin-admins">0</strong></div>
         </div>
         <div class="table-card glass">
-          <h4>Demo Accounts</h4>
+          <h4>Group Accounts</h4>
           <div class="table-wrap">
             <table id="users-table">
               <thead>
