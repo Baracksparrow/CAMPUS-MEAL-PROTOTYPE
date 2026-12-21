@@ -207,9 +207,19 @@
       </div>
     </aside>
     <main class="main-content">
-      <header class="topbar">
+      <header class="topbar cashier-topbar">
         <h2 id="cashier-view-title">Pending Orders</h2>
-        <span class="live-badge">Live Demo</span>
+        <div class="cashier-tools">
+          <label for="cashier-category-filter">Assigned counter category</label>
+          <select id="cashier-category-filter" aria-label="Select the cashier's assigned food category">
+            <option value="Normal Food" selected>Normal Food</option>
+            <option value="Ugali">Ugali</option>
+            <option value="Chips">Chips</option>
+            <option value="Bites">Bites</option>
+            <option value="VIP">VIP</option>
+          </select>
+          <span class="live-badge">Live Demo</span>
+        </div>
       </header>
       <div id="cashier-pending" class="view active">
         <div id="pending-orders-list" class="orders-grid"></div>
