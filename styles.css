@@ -127,6 +127,38 @@ body::before {
 }
 .icon-btn:hover { color: var(--text); }
 
+
+.account-picker {
+  max-width: 420px;
+  margin: 0 auto 1.5rem;
+  padding: 1rem 1.1rem;
+  text-align: left;
+  border: 1px solid rgba(34, 211, 238, 0.24);
+  border-radius: var(--radius);
+  background: rgba(34, 211, 238, 0.055);
+}
+.account-picker label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.account-picker select {
+  width: 100%;
+  padding: 0.8rem 0.9rem;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+.account-picker p {
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
 /* ========== Login Screen ========== */
 #login-screen {
   align-items: center;
