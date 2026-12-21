@@ -71,6 +71,7 @@
       <nav class="sidebar-nav">
         <button class="nav-item active" data-view="student-home"><span class="nav-icon">🏠</span> Dashboard</button>
         <button class="nav-item" data-view="student-menu"><span class="nav-icon">🍽️</span> Menu</button>
+        <button class="nav-item" data-view="student-reviews"><span class="nav-icon">⭐</span> Food Reviews</button>
         <button class="nav-item" data-view="student-cart"><span class="nav-icon">🛒</span> Cart <span id="cart-badge" class="badge hidden">0</span></button>
         <button class="nav-item" data-view="student-orders"><span class="nav-icon">📦</span> My Orders</button>
         <button class="nav-item" data-view="student-wallet"><span class="nav-icon">💳</span> Wallet</button>
@@ -136,6 +137,43 @@
       <div id="student-menu" class="view">
         <div class="category-tabs" id="category-tabs"></div>
         <div id="menu-grid" class="menu-grid"></div>
+      </div>
+
+      <!-- Student Food Reviews -->
+      <div id="student-reviews" class="view">
+        <div class="reviews-intro glass">
+          <div>
+            <h3>Share your food experience</h3>
+            <p>Rate a meal you have tried and help other students choose what to eat.</p>
+          </div>
+          <span class="reviews-intro-icon">⭐</span>
+        </div>
+        <div class="reviews-layout">
+          <form id="review-form" class="review-form glass">
+            <h3>Write a Review</h3>
+            <label for="review-food">Food item</label>
+            <select id="review-food" required></select>
+            <label>Your rating</label>
+            <div class="rating-picker" id="rating-picker" role="group" aria-label="Choose a rating from one to five">
+              <button type="button" class="rating-star active" data-rating="1" aria-label="1 star">★</button>
+              <button type="button" class="rating-star active" data-rating="2" aria-label="2 stars">★</button>
+              <button type="button" class="rating-star active" data-rating="3" aria-label="3 stars">★</button>
+              <button type="button" class="rating-star active" data-rating="4" aria-label="4 stars">★</button>
+              <button type="button" class="rating-star active" data-rating="5" aria-label="5 stars">★</button>
+            </div>
+            <label for="review-comment">Your comment</label>
+            <textarea id="review-comment" rows="4" maxlength="300" placeholder="What did you like or what could be improved? (Optional)"></textarea>
+            <button class="btn-primary btn-block" type="submit">Submit Review</button>
+            <p class="review-demo-note">Demo feature · Reviews are saved in this browser only.</p>
+          </form>
+          <div class="reviews-feed">
+            <div class="reviews-feed-heading">
+              <div><h3>Student Reviews</h3><p>Ratings and comments shared by students.</p></div>
+              <span id="reviews-count" class="review-count">0 reviews</span>
+            </div>
+            <div id="reviews-list" class="reviews-list"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Student Cart -->
