@@ -1186,3 +1186,50 @@ th {
   font-size: 0.85rem;
   padding: 1rem 0;
 }
+
+
+/* ========== Cashier Category Assignment ========== */
+.cashier-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.cashier-tools label {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.cashier-tools select {
+  min-width: 150px;
+  padding: 0.55rem 0.75rem;
+  color: var(--text);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+.cashier-category-label {
+  color: var(--cyan);
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin: 0.8rem 0 0.45rem;
+}
+@media (max-width: 600px) {
+  .cashier-topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .cashier-tools {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .cashier-tools label {
+    flex-basis: 100%;
+  }
+  .cashier-tools select {
+    flex: 1;
+    min-width: 0;
+  }
+}
