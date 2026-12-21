@@ -1272,3 +1272,80 @@ th {
   line-height: 1.55;
   margin: 0 0 1rem;
 }
+
+
+/* ========== Student Food Reviews ========== */
+.reviews-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.35rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.reviews-intro h3, .review-form h3, .reviews-feed-heading h3 {
+  margin: 0 0 0.35rem;
+}
+.reviews-intro p, .reviews-feed-heading p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+.reviews-intro-icon { font-size: 2.4rem; }
+.reviews-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.4fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+.review-form { padding: 1.35rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.review-form label { color: var(--text-muted); font-size: 0.82rem; font-weight: 600; }
+.review-form select, .review-form textarea {
+  width: 100%;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  font: inherit;
+}
+.review-form textarea { resize: vertical; min-height: 95px; }
+.rating-picker { display: flex; gap: 0.35rem; }
+.rating-star {
+  border: 0;
+  background: transparent;
+  color: #596174;
+  font-size: 1.8rem;
+  cursor: pointer;
+  padding: 0.05rem;
+}
+.rating-star.active { color: #fbbf24; }
+.rating-star:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 4px; }
+.review-demo-note { color: var(--text-muted); font-size: 0.72rem; margin: 0; }
+.reviews-feed-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 0.9rem;
+}
+.review-count {
+  color: var(--cyan);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.reviews-list { display: grid; gap: 0.8rem; }
+.review-card { padding: 1rem 1.1rem; }
+.review-card-top { display: flex; justify-content: space-between; gap: 0.75rem; }
+.review-card-top time { color: var(--text-muted); font-size: 0.72rem; }
+.review-food-name { font-weight: 700; }
+.review-stars { color: #fbbf24; letter-spacing: 0.12rem; margin: 0.55rem 0 0.25rem; }
+.review-author { color: var(--cyan); font-size: 0.78rem; font-weight: 600; margin: 0 0 0.35rem; }
+.review-comment { color: var(--text); font-size: 0.88rem; line-height: 1.55; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-comment.muted { color: var(--text-muted); font-style: italic; }
+@media (max-width: 800px) {
+  .reviews-layout { grid-template-columns: 1fr; }
+}
