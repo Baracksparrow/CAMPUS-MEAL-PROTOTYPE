@@ -40,6 +40,9 @@ Example account creation request (requires administrator session):
 
 Allowed roles: Student, Cashier, Manager, UniversityAdmin. Allowed statuses: Active, Pending, Suspended, Locked.
 
+## Appearance and themes
+The interface provides Light, Dark and System appearance controls on the sign-in screen and each role dashboard. The selected preference is saved in the browser and restored on the next visit. System mode follows the device's light/dark appearance preference.
+
 ## Deploy
 Deploy the Node app on a host with persistent disk storage; SQLite lives at `data/campusmeal.sqlite`. Configure the environment variables in the host dashboard, use HTTPS, set `NODE_ENV=production`, and register the production origin in Google Cloud Console. GitHub Pages cannot run this backend; the site and API need a Node-capable host.
 
