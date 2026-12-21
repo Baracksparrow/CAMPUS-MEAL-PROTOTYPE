@@ -633,7 +633,7 @@
       order.total
     ]);
     const csv = [columns, ...rows].map(row => row.map(escapeCsv).join(',')).join('\r\n');
-    const blob = new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const date = new Date().toISOString().slice(0, 10);
