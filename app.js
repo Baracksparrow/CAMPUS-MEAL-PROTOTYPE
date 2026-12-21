@@ -520,64 +520,114 @@
     $('#cashier-view-title').textContent = viewId === 'cashier-pending' ? 'Pending Orders' : 'Completed Orders';
   }
 
+  function getItemCategory(item) {
+    const food = FOOD_ITEMS.find(f => f.id === item.id);
+    return food ? food.category : 'Other';
+  }
+
+  function getOrderCategories(order) {
+    return [...new Set(order.items.map(getItemCategory))];
+  }
+
   function renderCashier() {
-    const pending = state.orders.filter(o => o.status === 'Pending').sort((a, b) => a.createdAt - b.createdAt);
-    const completed = state.orders.filter(o => o.status === 'Completed').sort((a, b) => b.completedAt - a.completedAt);
+    const selectedCategory = $('#cashier-category-filter')?.value || 'Normal Food';
+    const pending = state.orders.filter(order => {
+      if (order.status !== 'Pending') return false;
+      order.completedCategories = Array.isArray(order.completedCategories) ? order.completedCategories : [];
+      return getOrderCategories(order).includes(selectedCategory)
+        && !order.completedCategories.includes(selectedCategory);
+    }).sort((a, b) => a.createdAt - b.createdAt);
+    const completed = state.orders.filter(order =>
+      order.status === 'Completed' && getOrderCategories(order).includes(selectedCategory)
+    ).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
 
     const pendingEl = $('#pending-orders-list');
     if (pending.length === 0) {
-      pendingEl.innerHTML = '<div class="empty-state glass"><span class="empty-icon">✅</span><h3>No pending orders</h3><p>All caught up!</p></div>';
+      pendingEl.innerHTML = `<div class="empty-state glass"><span class="empty-icon">✅</span><h3>No pending ${selectedCategory} orders</h3><p>This counter is all caught up.</p></div>`;
     } else {
-      pendingEl.innerHTML = pending.map(o => `
-        <div class="order-card">
-          <div class="order-card-header">
-            <div>
-              <div class="order-ref">${o.id}</div>
-              <div class="order-date">${formatDate(o.createdAt)} · ${o.studentName}</div>
+      pendingEl.innerHTML = pending.map(order => {
+        const categoryItems = order.items.filter(item => getItemCategory(item) === selectedCategory);
+        const categoryTotal = categoryItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+        return `
+          <div class="order-card">
+            <div class="order-card-header">
+              <div>
+                <div class="order-ref">${order.id}</div>
+                <div class="order-date">${formatDate(order.createdAt)} · ${order.studentName}</div>
+              </div>
+              <span class="status-badge Pending">Pending</span>
             </div>
-            <span class="status-badge Pending">Pending</span>
+            <p class="cashier-category-label">${selectedCategory} counter items</p>
+            <div class="order-items-preview">
+              ${categoryItems.map(item => `${item.emoji} ${item.name} ×${item.qty}`).join('<br>')}
+            </div>
+            <div class="order-total">Counter subtotal: ${formatTZS(categoryTotal)}</div>
+            <div class="order-actions">
+              <button class="btn-primary btn-sm" data-complete-order="${order.id}" data-complete-category="${selectedCategory}">Confirm ${selectedCategory} collection</button>
+            </div>
           </div>
-          <div class="order-items-preview">
-            ${o.items.map(i => `${i.emoji} ${i.name} ×${i.qty}`).join('<br>')}
-          </div>
-          <div class="order-total">${formatTZS(o.total)}</div>
-          <div class="order-actions">
-            <button class="btn-primary btn-sm" data-complete="${o.id}">Confirm Completed</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     const completedEl = $('#completed-orders-list');
     if (completed.length === 0) {
-      completedEl.innerHTML = '<div class="empty-state glass"><p>No completed orders yet.</p></div>';
+      completedEl.innerHTML = `<div class="empty-state glass"><p>No completed ${selectedCategory} orders yet.</p></div>`;
     } else {
-      completedEl.innerHTML = completed.map(o => `
-        <div class="order-card">
-          <div class="order-card-header">
-            <div>
-              <div class="order-ref">${o.id}</div>
-              <div class="order-date">${formatDate(o.completedAt || o.createdAt)} · ${o.studentName}</div>
+      completedEl.innerHTML = completed.map(order => {
+        const categoryItems = order.items.filter(item => getItemCategory(item) === selectedCategory);
+        const categoryTotal = categoryItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+        return `
+          <div class="order-card">
+            <div class="order-card-header">
+              <div>
+                <div class="order-ref">${order.id}</div>
+                <div class="order-date">${formatDate(order.completedAt || order.createdAt)} · ${order.studentName}</div>
+              </div>
+              <span class="status-badge Completed">Completed</span>
             </div>
-            <span class="status-badge Completed">Completed</span>
+            <p class="cashier-category-label">${selectedCategory} counter items</p>
+            <div class="order-items-preview">
+              ${categoryItems.map(item => `${item.emoji} ${item.name} ×${item.qty}`).join('<br>')}
+            </div>
+            <div class="order-total">Counter subtotal: ${formatTZS(categoryTotal)}</div>
           </div>
-          <div class="order-items-preview">
-            ${o.items.map(i => `${i.emoji} ${i.name} ×${i.qty}`).join('<br>')}
-          </div>
-          <div class="order-total">${formatTZS(o.total)}</div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
   }
 
-  function completeOrder(orderId) {
-    const order = state.orders.find(o => o.id === orderId);
+  function completeOrder(orderId, category) {
+    const order = state.orders.find(item => item.id === orderId);
     if (!order || order.status !== 'Pending') return;
-    order.status = 'Completed';
-    order.completedAt = Date.now();
+
+    const categories = getOrderCategories(order);
+    if (!categories.includes(category)) return;
+
+    order.completedCategories = Array.isArray(order.completedCategories) ? order.completedCategories : [];
+    if (order.completedCategories.includes(category)) return;
+
+    order.completedCategories.push(category);
+    const allCountersConfirmed = categories.every(itemCategory =>
+      order.completedCategories.includes(itemCategory)
+    );
+
+    if (allCountersConfirmed) {
+      order.status = 'Completed';
+      order.completedAt = Date.now();
+    }
+
     saveState();
     renderCashier();
-    toast(`Order ${orderId} marked as Completed`, 'success');
+
+    if (allCountersConfirmed) {
+      toast(`All counter groups confirmed. Order ${orderId} is Completed.`, 'success');
+    } else {
+      const remaining = categories.filter(itemCategory =>
+        !order.completedCategories.includes(itemCategory)
+      );
+      toast(`${category} collection confirmed. Awaiting: ${remaining.join(', ')}.`, 'success');
+    }
   }
 
   // -------------------- MANAGER --------------------
@@ -857,9 +907,9 @@
       const remove = e.target.closest('[data-remove]');
       if (remove) removeFromCart(remove.dataset.remove);
 
-      // Complete order (cashier)
-      const complete = e.target.closest('[data-complete]');
-      if (complete) completeOrder(complete.dataset.complete);
+      // Confirm this cashier's category group
+      const complete = e.target.closest('[data-complete-order]');
+      if (complete) completeOrder(complete.dataset.completeOrder, complete.dataset.completeCategory);
 
       // Category tabs
       const cat = e.target.closest('.cat-tab');
@@ -893,13 +943,14 @@
       updateWalletDisplays();
     });
 
-    // Cashier nav
-    $$('#cashier-dashboard .nav-item').forEach(item => {
+    // Cashier nav and assigned category
+    $('#cashier-dashboard .nav-item').forEach(item => {
       item.addEventListener('click', () => {
         showCashierView(item.dataset.view);
         renderCashier();
       });
     });
+    $('#cashier-category-filter')?.addEventListener('change', renderCashier);
 
     // Manager nav
     $$('#manager-dashboard .nav-item').forEach(item => {
