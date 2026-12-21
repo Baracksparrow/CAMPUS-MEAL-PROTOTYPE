@@ -90,7 +90,7 @@ app.get('/api/admin/users',auth,admin,adminLimit,(req,res)=>{
 });
 app.post('/api/admin/users',auth,admin,adminLimit,(req,res)=>{
  const email=String(req.body?.email||'').trim().toLowerCase(), name=String(req.body?.name||'').trim(), role=String(req.body?.role||''), status=String(req.body?.status||'Active');
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254) return res.status(400).json({message:'Enter a valid email address.'});
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254) return res.status(400).json({message:'Enter a valid email address.'});
  if(!name||name.length>120) return res.status(400).json({message:'Enter a name up to 120 characters.'});
  if(!ROLES.includes(role)||!STATUSES.includes(status)) return res.status(400).json({message:'Choose a valid role and account status.'});
  try {const id=crypto.randomUUID();db.prepare('INSERT INTO users(id,email,name,role,status) VALUES(?,?,?,?,?)').run(id,email,name,role,status);res.status(201).json({user:db.prepare('SELECT id,email,name,role,status FROM users WHERE id=?').get(id)});}
