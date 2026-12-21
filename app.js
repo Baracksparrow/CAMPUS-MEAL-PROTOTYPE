@@ -360,7 +360,7 @@
     }
     list.innerHTML = budgetTransactions.map(tx => {
       const expense = tx.type === 'FOOD_EXPENSE';
-      const label = expense ? 'Food expense' : 'Funds added';
+      const label = expense ? 'Food expense' : tx.type === 'ALLOCATION' ? 'Initial budget' : 'Funds added';
       const sign = expense ? '−' : '+';
       return `<div class="budget-transaction">
         <div><strong>${label}</strong><span>${escapeReviewText(tx.description)}</span><small>${formatDate(new Date(tx.createdAt).getTime())}</small></div>
