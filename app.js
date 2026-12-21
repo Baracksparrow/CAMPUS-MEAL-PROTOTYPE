@@ -644,6 +644,37 @@
         </div>
       `).join('');
 
+    // Daily completed sales for the last seven calendar days.
+    const dailySales = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (let offset = 6; offset >= 0; offset--) {
+      const day = new Date(today);
+      day.setDate(today.getDate() - offset);
+      const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+      const amount = completed.reduce((sum, order) => {
+        const completedDate = new Date(order.completedAt || order.createdAt);
+        const orderKey = `${completedDate.getFullYear()}-${String(completedDate.getMonth() + 1).padStart(2, '0')}-${String(completedDate.getDate()).padStart(2, '0')}`;
+        return sum + (orderKey === key ? order.total : 0);
+      }, 0);
+      dailySales.push({
+        label: day.toLocaleDateString('en-TZ', { weekday: 'short' }),
+        amount
+      });
+    }
+
+    const dailyChartEl = $('#daily-sales-chart');
+    const maxDailySales = Math.max(...dailySales.map(day => day.amount), 1);
+    dailyChartEl.innerHTML = dailySales.some(day => day.amount > 0)
+      ? dailySales.map(day => `
+        <div class="bar-row daily-sales-row">
+          <span class="bar-label">${day.label}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${(day.amount / maxDailySales) * 100}%"></div></div>
+          <span class="bar-value">${formatTZS(day.amount)}</span>
+        </div>
+      `).join('')
+      : '<p class="chart-empty">No completed sales recorded in the last seven days.</p>';
+
     // Recent transactions
     const recent = completed.slice().sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt)).slice(0, 8);
     const txEl = $('#recent-tx');
