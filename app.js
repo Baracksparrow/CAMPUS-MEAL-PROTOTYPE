@@ -56,6 +56,9 @@
     reviewRating: 5,
   };
 
+  let studentBudget = null;
+  let budgetTransactions = [];
+
   // -------------------- PERSISTENCE --------------------
   function loadState() {
     try {
@@ -298,6 +301,7 @@
       'student-cart': 'Shopping Cart',
       'student-orders': 'My Orders',
       'student-wallet': 'Digital Wallet',
+      'student-budget': 'Food Budget',
     };
     $('#student-view-title').textContent = titles[viewId] || 'Dashboard';
   }
@@ -308,6 +312,108 @@
     renderMenu();
     renderCart();
     renderStudentOrders();
+    loadStudentBudget();
+  }
+
+  async function loadStudentBudget() {
+    const loading = $('#budget-loading');
+    if (loading) loading.classList.remove('hidden');
+    try {
+      const response = await fetch('/api/student/budget', { credentials: 'same-origin' });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'Could not load your food budget.');
+      studentBudget = result.budget;
+      budgetTransactions = result.transactions || [];
+      renderStudentBudget();
+    } catch (error) {
+      if (loading) loading.textContent = error.message;
+    } finally {
+      if (loading) loading.classList.add('hidden');
+    }
+  }
+
+  function renderStudentBudget() {
+    const empty = $('#budget-empty');
+    const content = $('#budget-content');
+    if (!empty || !content) return;
+    empty.classList.toggle('hidden', !!studentBudget);
+    content.classList.toggle('hidden', !studentBudget);
+    if (!studentBudget) return;
+
+    const balance = Number(studentBudget.balance || 0);
+    const totalAdded = Number(studentBudget.totalAdded || 0);
+    const totalSpent = Number(studentBudget.totalSpent || 0);
+    $('#budget-balance').textContent = formatTZS(balance);
+    $('#budget-total-added').textContent = formatTZS(totalAdded);
+    $('#budget-total-spent').textContent = formatTZS(totalSpent);
+    const health = balance <= 0
+      ? 'Your food budget is empty. Add funds to continue tracking.'
+      : balance <= totalAdded * 0.2
+        ? 'Your remaining food budget is getting low. Review your spending.'
+        : 'Your food budget is active. Keep tracking your meals and spending.';
+    $('#budget-health-message').textContent = health;
+
+    const list = $('#budget-transactions');
+    if (!budgetTransactions.length) {
+      list.innerHTML = '<p class="muted">No budget activity yet.</p>';
+      return;
+    }
+    list.innerHTML = budgetTransactions.map(tx => {
+      const expense = tx.type === 'FOOD_EXPENSE';
+      const label = expense ? 'Food expense' : 'Funds added';
+      const sign = expense ? '−' : '+';
+      return `<div class="budget-transaction">
+        <div><strong>${label}</strong><span>${escapeReviewText(tx.description)}</span><small>${formatDate(new Date(tx.createdAt).getTime())}</small></div>
+        <strong class="${expense ? 'budget-negative' : 'budget-positive'}">${sign}${formatTZS(tx.amount)}</strong>
+      </div>`;
+    }).join('');
+  }
+
+  async function submitBudgetRequest(endpoint, payload, successMessage) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'Budget update failed.');
+      studentBudget = result.budget;
+      budgetTransactions = result.transactions || [];
+      renderStudentBudget();
+      toast(successMessage, 'success');
+      return true;
+    } catch (error) {
+      toast(error.message, 'error');
+      return false;
+    }
+  }
+
+  function bindBudgetForms() {
+    $('#budget-start-form')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const amount = Number($('#budget-start-amount').value);
+      if (await submitBudgetRequest('/api/student/budget/funds', { amount, description: 'Initial food budget allocation' }, 'Your continuous food budget is active.')) {
+        $('#budget-start-form').reset();
+      }
+    });
+    $('#budget-topup-form')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const amount = Number($('#budget-topup-amount').value);
+      const description = $('#budget-topup-note').value.trim() || 'Additional food budget funds';
+      if (await submitBudgetRequest('/api/student/budget/funds', { amount, description }, 'Food budget funds added.')) {
+        $('#budget-topup-form').reset();
+      }
+    });
+    $('#budget-expense-form')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const amount = Number($('#budget-expense-amount').value);
+      const description = $('#budget-expense-note').value.trim();
+      if (await submitBudgetRequest('/api/student/budget/expenses', { amount, description }, 'Food expense recorded.')) {
+        $('#budget-expense-form').reset();
+      }
+    });
   }
 
   function updateWalletDisplays() {
@@ -1013,6 +1119,7 @@
         if (item.dataset.view === 'student-orders') renderStudentOrders();
         if (item.dataset.view === 'student-reviews') renderReviews();
         if (item.dataset.view === 'student-wallet') updateWalletDisplays();
+        if (item.dataset.view === 'student-budget') loadStudentBudget();
       });
     });
 
@@ -1071,6 +1178,8 @@
 
     // Checkout
     $('#checkout-btn')?.addEventListener('click', checkout);
+
+    bindBudgetForms();
 
     // Student food reviews
     $('#review-form')?.addEventListener('submit', submitReview);
