@@ -197,43 +197,88 @@
     if (screen) screen.classList.add('active');
   }
 
-  function loginAs(role) {
+  function enterAuthenticatedSession(user) {
+    const roleMap = { Student: 'student', Cashier: 'cashier', Manager: 'manager', UniversityAdmin: 'admin' };
+    const role = roleMap[user.role];
+    if (!role) throw new Error('Your account has an unsupported role.');
     if (role === 'student') {
       saveState();
-      const selectedId = $('#student-account-select')?.value || 's1';
-      const selected = DEMO_USERS.find(user => user.id === selectedId && user.role === 'Student') || DEMO_USERS[0];
-      state.currentStudent = { id: selected.id, name: selected.name, firstName: selected.name.split(' ')[0] };
-      const account = state.studentAccounts[selected.id] || { walletBalance: 25000, cart: [] };
+      const fullName = user.name || user.email;
+      state.currentStudent = { id: user.id, name: fullName, firstName: fullName.split(' ')[0] };
+      const account = state.studentAccounts[user.id] || { walletBalance: 25000, cart: [] };
       state.walletBalance = account.walletBalance;
       state.cart = account.cart;
+      const studentName = document.getElementById('student-name');
+      if (studentName) studentName.textContent = fullName;
     }
+    const roleLabels = { cashier: 'Cashier', manager: 'Manager', admin: 'University Administrator' };
+    const identity = document.querySelector('#' + role + '-dashboard .user-chip strong');
+    if (identity) identity.textContent = user.name || user.email;
     state.currentRole = role;
-    const map = {
-      student: 'student-dashboard',
-      cashier: 'cashier-dashboard',
-      manager: 'manager-dashboard',
-      admin: 'admin-dashboard',
-    };
-    showScreen(map[role]);
-    if (role === 'student') {
-      showStudentView('student-home');
-      renderStudentAll();
-    } else if (role === 'cashier') {
-      showCashierView('cashier-pending');
-      renderCashier();
-    } else if (role === 'manager') {
-      showManagerView('manager-overview');
-      renderManager();
-    } else if (role === 'admin') {
-      showAdminView('admin-users');
-      renderAdmin();
-    }
-    toast(role === 'student' ? 'Welcome, ' + state.currentStudent.name : role === 'admin' ? 'Welcome, Administrator' : 'Logged in as ' + role, 'success');
+    const screens = { student: 'student-dashboard', cashier: 'cashier-dashboard', manager: 'manager-dashboard', admin: 'admin-dashboard' };
+    showScreen(screens[role]);
+    if (role === 'student') { showStudentView('student-home'); renderStudentAll(); }
+    else if (role === 'cashier') { showCashierView('cashier-pending'); renderCashier(); }
+    else if (role === 'manager') { showManagerView('manager-overview'); renderManager(); }
+    else { showAdminView('admin-users'); renderAdmin(); }
+    toast('Welcome, ' + (user.name || user.email), 'success');
   }
 
-  function logout() {
+  async function authenticateWithGoogle(credential) {
+    const message = document.getElementById('auth-message');
+    if (message) message.textContent = 'Verifying your Google account…';
+    try {
+      const response = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ credential })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'Sign-in failed. Please contact your administrator.');
+      if (message) message.textContent = 'Signed in securely.';
+      enterAuthenticatedSession(result.user);
+    } catch (error) {
+      if (message) message.textContent = error.message;
+      toast(error.message, 'error');
+    }
+  }
+
+  window.handleGoogleCredential = response => {
+    if (response && response.credential) authenticateWithGoogle(response.credential);
+  };
+
+  window.initializeGoogleSignIn = function () {
+    const clientId = document.querySelector('meta[name="campusmeal-google-client-id"]')?.content;
+    const container = document.getElementById('google-signin-button');
+    if (!container || !window.google?.accounts?.id || container.dataset.initialized === 'true') return;
+    if (!clientId || clientId === '__GOOGLE_CLIENT_ID__') {
+      const message = document.getElementById('auth-message');
+      if (message) message.textContent = 'Google sign-in is not configured yet. Set GOOGLE_CLIENT_ID on the server.';
+      return;
+    }
+    window.google.accounts.id.initialize({ client_id: clientId, callback: window.handleGoogleCredential, auto_select: false });
+    window.google.accounts.id.renderButton(container, { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', width: 280 });
+    container.dataset.initialized = 'true';
+  };
+
+  async function restoreAuthenticatedSession() {
+    try {
+      const response = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      if (!response.ok) return;
+      const result = await response.json();
+      if (result.user) enterAuthenticatedSession(result.user);
+    } catch (error) {
+      console.warn('Could not restore CampusMeal session:', error);
+    }
+  }
+
+  async function logout() {
+    try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); }
+    catch (error) { console.warn('Logout request failed:', error); }
     state.currentRole = null;
     showScreen('login-screen');
+    if (window.google?.accounts?.id) window.google.accounts.id.disableAutoSelect();
   }
 
   // -------------------- STUDENT VIEWS --------------------
@@ -918,48 +963,40 @@
     $('#admin-view-title').textContent = viewId === 'admin-users' ? 'User Overview' : 'Roles Overview';
   }
 
-  function renderAdmin() {
-    const students = DEMO_USERS.filter(u => u.role === 'Student').length;
-    const cashiers = DEMO_USERS.filter(u => u.role === 'Cashier').length;
-    const managers = DEMO_USERS.filter(u => u.role === 'Manager').length;
-    const admins = DEMO_USERS.filter(u => u.role === 'Administrator').length;
-
-    $('#admin-students').textContent = students;
-    $('#admin-cashiers').textContent = cashiers;
-    $('#admin-managers').textContent = managers;
-    $('#admin-admins').textContent = admins;
-
-    const tbody = $('#users-table tbody');
-    tbody.innerHTML = DEMO_USERS.map(u => `
-      <tr>
-        <td>${u.name}</td>
-        <td>${u.role}</td>
-        <td><span class="status-active">${u.status}</span></td>
-        <td style="color:var(--text-muted);font-size:0.8rem;">${u.note}</td>
-      </tr>
-    `).join('');
-
-    $('#roles-overview').innerHTML = [
-      { icon: '🎓', name: 'Student', desc: 'Browse menu, order food, manage digital wallet, view order history.', count: students },
-      { icon: '🧾', name: 'Cashier', desc: 'View incoming orders, confirm completion, manage service queue.', count: cashiers },
-      { icon: '📊', name: 'Manager', desc: 'Monitor sales, view analytics, track popular items and revenue.', count: managers },
-      { icon: '🛡️', name: 'Administrator', desc: 'Oversee user accounts and role distribution across the system.', count: admins },
-    ].map(r => `
-      <div class="role-overview-card">
-        <h4>${r.icon} ${r.name}</h4>
-        <p>${r.desc}</p>
-        <div class="count">${r.count}</div>
-      </div>
-    `).join('');
+  async function renderAdmin() {
+    try {
+      const response = await fetch('/api/admin/users', { credentials: 'same-origin' });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'Could not load registered accounts.');
+      const users = result.users || [];
+      const roles = [
+        { key: 'Student', icon: '🎓', name: 'Student', desc: 'Browse menu, order food, manage digital wallet, view order history.' },
+        { key: 'Cashier', icon: '🧾', name: 'Cashier', desc: 'View incoming orders and process cafeteria orders.' },
+        { key: 'Manager', icon: '📊', name: 'Manager', desc: 'Monitor sales, performance and revenue.' },
+        { key: 'UniversityAdmin', icon: '🛡️', name: 'University Administrator', desc: 'Oversee registered user accounts and role assignments.' },
+      ];
+      const counts = Object.fromEntries(roles.map(role => [role.key, users.filter(user => user.role === role.key).length]));
+      $('#admin-students').textContent = counts.Student;
+      $('#admin-cashiers').textContent = counts.Cashier;
+      $('#admin-managers').textContent = counts.Manager;
+      $('#admin-admins').textContent = counts.UniversityAdmin;
+      $('#users-table tbody').innerHTML = users.map(user => `
+        <tr><td>${escapeReviewText(user.name || user.email)}</td>
+        <td>${escapeReviewText(user.role)}</td>
+        <td><span class="status-active">${escapeReviewText(user.status)}</span></td>
+        <td style="color:var(--text-muted);font-size:0.8rem;">${escapeReviewText(user.email)}</td></tr>
+      `).join('');
+      $('#roles-overview').innerHTML = roles.map(role => `
+        <div class="role-overview-card"><h4>${role.icon} ${role.name}</h4>
+        <p>${role.desc}</p><div class="count">${counts[role.key]}</div></div>
+      `).join('');
+    } catch (error) {
+      toast(error.message, 'error');
+    }
   }
 
   // -------------------- EVENT BINDING --------------------
   function bindEvents() {
-    // Role selection
-    $('.role-card').forEach(card => {
-      card.addEventListener('click', () => loginAs(card.dataset.role));
-    });
-
     // Logout buttons
     ['logout-student', 'logout-cashier', 'logout-manager', 'logout-admin'].forEach(id => {
       const btn = document.getElementById(id);
@@ -1104,6 +1141,8 @@
     bindEvents();
     updateCartBadge();
     showScreen('login-screen');
+    restoreAuthenticatedSession();
+    if (window.google?.accounts?.id) window.initializeGoogleSignIn();
   }
 
   if (document.readyState === 'loading') {
