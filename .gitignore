@@ -1,16 +1,16 @@
 # OS
 .DS_Store
 Thumbs.db
-
-# Editor
+# Editors
 .vscode/
 .idea/
 *.swp
 *.swo
-
 # Logs
 *.log
-
-# Optional local overrides
+# Secrets and runtime data
 .env
 .env.*
+!.env.example
+node_modules/
+data/
