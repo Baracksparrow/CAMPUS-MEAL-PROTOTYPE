@@ -1443,3 +1443,61 @@ th {
   line-height: 1.6;
   text-align: center;
 }
+
+
+/* ========== Continuous Student Food Budget ========== */
+.budget-intro,
+.budget-panel,
+.budget-balance-card {
+  padding: 1.35rem;
+  margin-bottom: 1rem;
+}
+.budget-intro h3 { margin: 0.45rem 0; font-size: 1.35rem; }
+.budget-intro p,
+.budget-panel p { color: var(--text-muted); line-height: 1.55; }
+.budget-panel h3 { margin: 0 0 1rem; }
+.budget-form,
+.budget-panel form { display: grid; gap: 0.75rem; max-width: 520px; }
+.budget-panel label { color: var(--text-muted); font-size: 0.85rem; font-weight: 600; }
+.budget-panel input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--surface, rgba(255,255,255,0.04));
+  font: inherit;
+}
+.budget-balance-card {
+  background: linear-gradient(135deg, rgba(34,197,94,0.16), rgba(59,130,246,0.08));
+  border: 1px solid rgba(74,222,128,0.24);
+  border-radius: 18px;
+}
+.budget-balance-card strong {
+  display: block;
+  margin: 0.45rem 0;
+  color: var(--green);
+  font-size: clamp(2rem, 6vw, 3rem);
+  overflow-wrap: anywhere;
+}
+.budget-balance-card p { margin: 0; color: var(--text-muted); }
+.budget-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.budget-transaction {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.budget-transaction:last-child { border-bottom: 0; }
+.budget-transaction div { display: grid; gap: 0.2rem; min-width: 0; }
+.budget-transaction span,
+.budget-transaction small { color: var(--text-muted); overflow-wrap: anywhere; }
+.budget-positive { color: var(--green); white-space: nowrap; }
+.budget-negative { color: #f87171; white-space: nowrap; }
+@media (max-width: 700px) {
+  .budget-actions { grid-template-columns: 1fr; }
+  .budget-transaction { align-items: flex-start; }
+}
