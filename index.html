@@ -210,7 +210,7 @@
       <header class="topbar cashier-topbar">
         <h2 id="cashier-view-title">Pending Orders</h2>
         <div class="cashier-tools">
-          <label for="cashier-category-filter">Assigned counter category</label>
+          <label for="cashier-category-filter">Simulate counter category</label>
           <select id="cashier-category-filter" aria-label="Select the cashier's assigned food category">
             <option value="Normal Food" selected>Normal Food</option>
             <option value="Ugali">Ugali</option>
@@ -222,6 +222,7 @@
         </div>
       </header>
       <div id="cashier-pending" class="view active">
+        <p class="cashier-help">Demo workflow: switch the counter category to view its items. A mixed-category order remains Pending until every relevant counter confirms its items.</p>
         <div id="pending-orders-list" class="orders-grid"></div>
       </div>
       <div id="cashier-completed" class="view">
