@@ -1,0 +1,889 @@
+/* ============================================================
+   CampusMeal – University Food Ordering & Digital Wallet
+   Demonstration Prototype (Academic Assignment)
+   Vanilla JS + localStorage · No real payments or backend
+   ============================================================ */
+
+(function () {
+  'use strict';
+
+  // -------------------- CONSTANTS & SAMPLE DATA --------------------
+  const STORAGE_KEY = 'campusmeal_demo_v1';
+
+  const FOOD_CATEGORIES = ['All', 'Normal Food', 'Ugali', 'Chips', 'Bites', 'VIP'];
+
+  const FOOD_ITEMS = [
+    { id: 'f1', name: 'Ugali & Beef Stew', category: 'Ugali', price: 3500, emoji: '🍲', desc: 'Soft ugali with rich beef stew' },
+    { id: 'f2', name: 'Ugali & Fish', category: 'Ugali', price: 4000, emoji: '🐟', desc: 'Ugali served with fried tilapia' },
+    { id: 'f3', name: 'Ugali & Greens', category: 'Ugali', price: 2500, emoji: '🥬', desc: 'Ugali with spinach and beans' },
+    { id: 'f4', name: 'Chips Mayai', category: 'Chips', price: 3000, emoji: '🍟', desc: 'Crispy chips mixed with eggs' },
+    { id: 'f5', name: 'Chips & Chicken', category: 'Chips', price: 4500, emoji: '🍗', desc: 'Golden chips with grilled chicken' },
+    { id: 'f6', name: 'Plain Chips', category: 'Chips', price: 2000, emoji: '🥔', desc: 'Classic salted chips' },
+    { id: 'f7', name: 'Rice & Beans', category: 'Normal Food', price: 2500, emoji: '🍚', desc: 'Steamed rice with spiced beans' },
+    { id: 'f8', name: 'Pilau', category: 'Normal Food', price: 3500, emoji: '🍛', desc: 'Fragrant spiced rice pilau' },
+    { id: 'f9', name: 'Chapati & Stew', category: 'Normal Food', price: 2800, emoji: '🫓', desc: 'Soft chapati with vegetable stew' },
+    { id: 'f10', name: 'Samosa (3pcs)', category: 'Bites', price: 1500, emoji: '🔺', desc: 'Crispy beef samosas' },
+    { id: 'f11', name: 'Mandazi (4pcs)', category: 'Bites', price: 1000, emoji: '🍩', desc: 'Sweet fried doughnuts' },
+    { id: 'f12', name: 'Chicken Wings', category: 'Bites', price: 3500, emoji: '🍖', desc: 'Spicy grilled wings (4pcs)' },
+    { id: 'f13', name: 'VIP Grilled Chicken', category: 'VIP', price: 8000, emoji: '👑', desc: 'Half chicken with sides' },
+    { id: 'f14', name: 'VIP Mixed Grill', category: 'VIP', price: 12000, emoji: '🔥', desc: 'Beef, chicken & sausage platter' },
+    { id: 'f15', name: 'VIP Fish Fillet', category: 'VIP', price: 9500, emoji: '🐠', desc: 'Premium fillet with salad' },
+  ];
+
+  const DEMO_USERS = [
+    { id: 's1', name: 'Juma Said', role: 'Student', status: 'Active', note: 'Demo student account' },
+    { id: 's2', name: 'Neema Hassan', role: 'Student', status: 'Active', note: 'Demo student account' },
+    { id: 's3', name: 'Baraka Mushi', role: 'Student', status: 'Active', note: 'Demo student account' },
+    { id: 'c1', name: 'Amina Mwangi', role: 'Cashier', status: 'Active', note: 'Main cafeteria cashier' },
+    { id: 'c2', name: 'Joseph Otieno', role: 'Cashier', status: 'Active', note: 'Evening shift' },
+    { id: 'm1', name: 'David Kimaro', role: 'Manager', status: 'Active', note: 'Cafeteria manager' },
+    { id: 'a1', name: 'Esther Nkosi', role: 'Administrator', status: 'Active', note: 'University admin' },
+  ];
+
+  // -------------------- STATE --------------------
+  let state = {
+    currentRole: null,
+    currentStudent: { id: 's1', name: 'Juma Said', firstName: 'Juma' },
+    walletBalance: 25000,
+    walletVisible: true,
+    cart: [],
+    orders: [],
+    activeCategory: 'All',
+    orderFilter: 'all',
+  };
+
+  // -------------------- PERSISTENCE --------------------
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        state.walletBalance = saved.walletBalance ?? 25000;
+        state.cart = saved.cart || [];
+        state.orders = saved.orders || [];
+        state.walletVisible = saved.walletVisible !== false;
+      }
+    } catch (e) {
+      console.warn('Could not load saved demo data', e);
+    }
+    // Seed sample orders if empty
+    if (state.orders.length === 0) {
+      seedSampleOrders();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        walletBalance: state.walletBalance,
+        cart: state.cart,
+        orders: state.orders,
+        walletVisible: state.walletVisible,
+      }));
+    } catch (e) {
+      console.warn('Could not save demo data', e);
+    }
+  }
+
+  function seedSampleOrders() {
+    const now = Date.now();
+    state.orders = [
+      {
+        id: 'ORD-1001',
+        studentId: 's1',
+        studentName: 'Juma Said',
+        items: [
+          { id: 'f1', name: 'Ugali & Beef Stew', price: 3500, qty: 1, emoji: '🍲' },
+          { id: 'f10', name: 'Samosa (3pcs)', price: 1500, qty: 2, emoji: '🔺' },
+        ],
+        total: 6500,
+        status: 'Completed',
+        createdAt: now - 86400000 * 2,
+        completedAt: now - 86400000 * 2 + 1800000,
+      },
+      {
+        id: 'ORD-1002',
+        studentId: 's2',
+        studentName: 'Neema Hassan',
+        items: [
+          { id: 'f5', name: 'Chips & Chicken', price: 4500, qty: 1, emoji: '🍗' },
+          { id: 'f11', name: 'Mandazi (4pcs)', price: 1000, qty: 1, emoji: '🍩' },
+        ],
+        total: 5500,
+        status: 'Completed',
+        createdAt: now - 86400000,
+        completedAt: now - 86400000 + 1200000,
+      },
+      {
+        id: 'ORD-1003',
+        studentId: 's3',
+        studentName: 'Baraka Mushi',
+        items: [
+          { id: 'f13', name: 'VIP Grilled Chicken', price: 8000, qty: 1, emoji: '👑' },
+        ],
+        total: 8000,
+        status: 'Pending',
+        createdAt: now - 3600000,
+        completedAt: null,
+      },
+      {
+        id: 'ORD-1004',
+        studentId: 's1',
+        studentName: 'Juma Said',
+        items: [
+          { id: 'f8', name: 'Pilau', price: 3500, qty: 2, emoji: '🍛' },
+        ],
+        total: 7000,
+        status: 'Pending',
+        createdAt: now - 900000,
+        completedAt: null,
+      },
+    ];
+    saveState();
+  }
+
+  // -------------------- UTILITIES --------------------
+  function formatTZS(amount) {
+    return 'TZS ' + Number(amount).toLocaleString('en-TZ');
+  }
+
+  function formatDate(ts) {
+    return new Date(ts).toLocaleString('en-TZ', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    });
+  }
+
+  function generateOrderId() {
+    const num = 1000 + state.orders.length + 1 + Math.floor(Math.random() * 50);
+    return 'ORD-' + num;
+  }
+
+  function toast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(30px)';
+      el.style.transition = 'all 0.3s';
+      setTimeout(() => el.remove(), 300);
+    }, 3200);
+  }
+
+  function $(sel) { return document.querySelector(sel); }
+  function $$(sel) { return document.querySelectorAll(sel); }
+
+  // -------------------- ROLE SWITCHING --------------------
+  function showScreen(id) {
+    $$('.screen').forEach(s => s.classList.remove('active'));
+    const screen = document.getElementById(id);
+    if (screen) screen.classList.add('active');
+  }
+
+  function loginAs(role) {
+    state.currentRole = role;
+    const map = {
+      student: 'student-dashboard',
+      cashier: 'cashier-dashboard',
+      manager: 'manager-dashboard',
+      admin: 'admin-dashboard',
+    };
+    showScreen(map[role]);
+    if (role === 'student') {
+      showStudentView('student-home');
+      renderStudentAll();
+    } else if (role === 'cashier') {
+      showCashierView('cashier-pending');
+      renderCashier();
+    } else if (role === 'manager') {
+      showManagerView('manager-overview');
+      renderManager();
+    } else if (role === 'admin') {
+      showAdminView('admin-users');
+      renderAdmin();
+    }
+    toast('Logged in as ' + role.charAt(0).toUpperCase() + role.slice(1) + ' (demo)', 'success');
+  }
+
+  function logout() {
+    state.currentRole = null;
+    showScreen('login-screen');
+  }
+
+  // -------------------- STUDENT VIEWS --------------------
+  function showStudentView(viewId) {
+    $$('#student-dashboard .view').forEach(v => v.classList.remove('active'));
+    const view = document.getElementById(viewId);
+    if (view) view.classList.add('active');
+
+    $$('#student-dashboard .nav-item').forEach(n => {
+      n.classList.toggle('active', n.dataset.view === viewId);
+    });
+
+    const titles = {
+      'student-home': 'Dashboard',
+      'student-menu': 'Food Menu',
+      'student-cart': 'Shopping Cart',
+      'student-orders': 'My Orders',
+      'student-wallet': 'Digital Wallet',
+    };
+    $('#student-view-title').textContent = titles[viewId] || 'Dashboard';
+  }
+
+  function renderStudentAll() {
+    updateWalletDisplays();
+    renderHomeStats();
+    renderMenu();
+    renderCart();
+    renderStudentOrders();
+  }
+
+  function updateWalletDisplays() {
+    const bal = state.walletVisible ? formatTZS(state.walletBalance) : 'TZS •••••';
+    const el = (id) => { const e = document.getElementById(id); if (e) e.textContent = bal; };
+    el('wallet-display');
+    el('home-wallet');
+    el('cart-wallet');
+    el('wallet-page-balance');
+  }
+
+  function renderHomeStats() {
+    const myOrders = state.orders.filter(o => o.studentId === state.currentStudent.id);
+    const pending = myOrders.filter(o => o.status === 'Pending').length;
+    const completed = myOrders.filter(o => o.status === 'Completed').length;
+    $('#home-pending').textContent = pending;
+    $('#home-completed').textContent = completed;
+    $('#welcome-name').textContent = state.currentStudent.firstName;
+    $('#student-name').textContent = state.currentStudent.name;
+
+    const recent = myOrders.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
+    const container = $('#home-recent-orders');
+    if (recent.length === 0) {
+      container.innerHTML = '<div class="empty-state glass"><p>No orders yet. Start by browsing the menu!</p></div>';
+      return;
+    }
+    container.innerHTML = recent.map(o => orderCardHTML(o, false)).join('');
+  }
+
+  function renderMenu() {
+    const tabs = $('#category-tabs');
+    tabs.innerHTML = FOOD_CATEGORIES.map(c =>
+      `<button class="cat-tab ${state.activeCategory === c ? 'active' : ''}" data-cat="${c}">${c}</button>`
+    ).join('');
+
+    const items = state.activeCategory === 'All'
+      ? FOOD_ITEMS
+      : FOOD_ITEMS.filter(f => f.category === state.activeCategory);
+
+    const grid = $('#menu-grid');
+    grid.innerHTML = items.map(f => `
+      <div class="food-card">
+        <div class="food-img">${f.emoji}</div>
+        <div class="food-body">
+          <h4>${f.name}</h4>
+          <span class="food-cat">${f.category}</span>
+          <div class="food-price">${formatTZS(f.price)}</div>
+          <button class="btn-primary" data-add="${f.id}">Add to Cart</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addToCart(foodId) {
+    const food = FOOD_ITEMS.find(f => f.id === foodId);
+    if (!food) return;
+    const existing = state.cart.find(c => c.id === foodId);
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      state.cart.push({ id: food.id, name: food.name, price: food.price, qty: 1, emoji: food.emoji });
+    }
+    saveState();
+    updateCartBadge();
+    toast(food.name + ' added to cart', 'success');
+    if ($('#student-cart').classList.contains('active')) renderCart();
+  }
+
+  function updateCartBadge() {
+    const total = state.cart.reduce((s, i) => s + i.qty, 0);
+    const badge = $('#cart-badge');
+    if (total > 0) {
+      badge.textContent = total;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  function renderCart() {
+    updateCartBadge();
+    const empty = $('#cart-empty');
+    const content = $('#cart-content');
+    if (state.cart.length === 0) {
+      empty.classList.remove('hidden');
+      content.classList.add('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+    content.classList.remove('hidden');
+
+    const itemsEl = $('#cart-items');
+    itemsEl.innerHTML = state.cart.map(item => `
+      <div class="cart-item">
+        <div class="cart-item-img">${item.emoji}</div>
+        <div class="cart-item-info">
+          <h4>${item.name}</h4>
+          <div class="price">${formatTZS(item.price)} each</div>
+        </div>
+        <div class="qty-controls">
+          <button class="qty-btn" data-qty-minus="${item.id}">−</button>
+          <span class="qty-val">${item.qty}</span>
+          <button class="qty-btn" data-qty-plus="${item.id}">+</button>
+        </div>
+        <button class="remove-btn" data-remove="${item.id}" title="Remove">🗑</button>
+      </div>
+    `).join('');
+
+    const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+    $('#cart-subtotal').textContent = formatTZS(subtotal);
+    $('#cart-total').textContent = formatTZS(subtotal);
+    updateWalletDisplays();
+
+    const insufficient = subtotal > state.walletBalance;
+    $('#insufficient-funds').classList.toggle('hidden', !insufficient);
+    $('#checkout-btn').disabled = insufficient || subtotal === 0;
+  }
+
+  function changeQty(id, delta) {
+    const item = state.cart.find(c => c.id === id);
+    if (!item) return;
+    item.qty += delta;
+    if (item.qty <= 0) {
+      state.cart = state.cart.filter(c => c.id !== id);
+    }
+    saveState();
+    renderCart();
+  }
+
+  function removeFromCart(id) {
+    state.cart = state.cart.filter(c => c.id !== id);
+    saveState();
+    renderCart();
+    toast('Item removed from cart', 'info');
+  }
+
+  function checkout() {
+    const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+    if (total <= 0) return;
+    if (total > state.walletBalance) {
+      toast('Insufficient wallet balance', 'error');
+      return;
+    }
+
+    const order = {
+      id: generateOrderId(),
+      studentId: state.currentStudent.id,
+      studentName: state.currentStudent.name,
+      items: state.cart.map(i => ({ ...i })),
+      total,
+      status: 'Pending',
+      createdAt: Date.now(),
+      completedAt: null,
+    };
+
+    state.walletBalance -= total;
+    state.orders.unshift(order);
+    state.cart = [];
+    saveState();
+
+    updateCartBadge();
+    renderCart();
+    updateWalletDisplays();
+    renderHomeStats();
+
+    showReceipt(order);
+    toast('Order placed successfully!', 'success');
+  }
+
+  function showReceipt(order) {
+    const body = $('#receipt-body');
+    body.innerHTML = `
+      <div class="receipt-row"><span>Order Ref</span><strong>${order.id}</strong></div>
+      <div class="receipt-row"><span>Date</span><span>${formatDate(order.createdAt)}</span></div>
+      <div class="receipt-row"><span>Customer</span><span>${order.studentName}</span></div>
+      <div style="margin: 0.75rem 0; border-top: 1px dashed var(--glass-border); padding-top: 0.75rem;">
+        ${order.items.map(i => `
+          <div class="receipt-row">
+            <span>${i.emoji} ${i.name} × ${i.qty}</span>
+            <span>${formatTZS(i.price * i.qty)}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="receipt-row total"><span>Total</span><span>${formatTZS(order.total)}</span></div>
+      <div class="receipt-row"><span>Payment Method</span><span>Digital Wallet</span></div>
+      <div class="receipt-row"><span>Payment Status</span><span style="color:var(--green)">Confirmed (Simulated)</span></div>
+    `;
+    $('#receipt-modal').classList.remove('hidden');
+    window._lastReceiptOrder = order;
+  }
+
+  function downloadReceipt() {
+    const order = window._lastReceiptOrder;
+    if (!order) return;
+    let text = '========== CampusMeal Receipt ==========\n';
+    text += 'DEMONSTRATION ONLY – No real payment\n\n';
+    text += `Order: ${order.id}\n`;
+    text += `Date: ${formatDate(order.createdAt)}\n`;
+    text += `Customer: ${order.studentName}\n\n`;
+    text += 'Items:\n';
+    order.items.forEach(i => {
+      text += `  ${i.name} x${i.qty}  ${formatTZS(i.price * i.qty)}\n`;
+    });
+    text += `\nTotal: ${formatTZS(order.total)}\n`;
+    text += 'Payment: Digital Wallet (Simulated)\n';
+    text += 'Status: Confirmed\n';
+    text += '========================================\n';
+    text += 'Thank you for using CampusMeal\n';
+
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `CampusMeal_Receipt_${order.id}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Receipt downloaded', 'success');
+  }
+
+  async function shareReceipt() {
+    const order = window._lastReceiptOrder;
+    if (!order) return;
+    const text = `CampusMeal Order ${order.id}\nTotal: ${formatTZS(order.total)}\n(Demo receipt – no real payment)`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'CampusMeal Receipt', text });
+      } catch (e) {
+        // user cancelled
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('Receipt text copied to clipboard', 'info');
+      } catch {
+        toast('Sharing not supported in this browser', 'info');
+      }
+    }
+  }
+
+  function renderStudentOrders() {
+    const myOrders = state.orders
+      .filter(o => o.studentId === state.currentStudent.id)
+      .filter(o => state.orderFilter === 'all' || o.status === state.orderFilter)
+      .sort((a, b) => b.createdAt - a.createdAt);
+
+    const container = $('#orders-list');
+    if (myOrders.length === 0) {
+      container.innerHTML = '<div class="empty-state glass"><span class="empty-icon">📦</span><h3>No orders found</h3><p>Your order history will appear here.</p></div>';
+      return;
+    }
+    container.innerHTML = myOrders.map(o => orderCardHTML(o, true)).join('');
+  }
+
+  function orderCardHTML(order, showActions) {
+    const itemsPreview = order.items.map(i => `${i.name} ×${i.qty}`).join(', ');
+    return `
+      <div class="order-card" data-order-id="${order.id}">
+        <div class="order-card-header">
+          <div>
+            <div class="order-ref">${order.id}</div>
+            <div class="order-date">${formatDate(order.createdAt)}</div>
+          </div>
+          <span class="status-badge ${order.status}">${order.status}</span>
+        </div>
+        <div class="order-items-preview">${itemsPreview}</div>
+        <div class="order-total">${formatTZS(order.total)}</div>
+      </div>
+    `;
+  }
+
+  // -------------------- CASHIER --------------------
+  function showCashierView(viewId) {
+    $$('#cashier-dashboard .view').forEach(v => v.classList.remove('active'));
+    const view = document.getElementById(viewId);
+    if (view) view.classList.add('active');
+    $$('#cashier-dashboard .nav-item').forEach(n => {
+      n.classList.toggle('active', n.dataset.view === viewId);
+    });
+    $('#cashier-view-title').textContent = viewId === 'cashier-pending' ? 'Pending Orders' : 'Completed Orders';
+  }
+
+  function renderCashier() {
+    const pending = state.orders.filter(o => o.status === 'Pending').sort((a, b) => a.createdAt - b.createdAt);
+    const completed = state.orders.filter(o => o.status === 'Completed').sort((a, b) => b.completedAt - a.completedAt);
+
+    const pendingEl = $('#pending-orders-list');
+    if (pending.length === 0) {
+      pendingEl.innerHTML = '<div class="empty-state glass"><span class="empty-icon">✅</span><h3>No pending orders</h3><p>All caught up!</p></div>';
+    } else {
+      pendingEl.innerHTML = pending.map(o => `
+        <div class="order-card">
+          <div class="order-card-header">
+            <div>
+              <div class="order-ref">${o.id}</div>
+              <div class="order-date">${formatDate(o.createdAt)} · ${o.studentName}</div>
+            </div>
+            <span class="status-badge Pending">Pending</span>
+          </div>
+          <div class="order-items-preview">
+            ${o.items.map(i => `${i.emoji} ${i.name} ×${i.qty}`).join('<br>')}
+          </div>
+          <div class="order-total">${formatTZS(o.total)}</div>
+          <div class="order-actions">
+            <button class="btn-primary btn-sm" data-complete="${o.id}">Confirm Completed</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const completedEl = $('#completed-orders-list');
+    if (completed.length === 0) {
+      completedEl.innerHTML = '<div class="empty-state glass"><p>No completed orders yet.</p></div>';
+    } else {
+      completedEl.innerHTML = completed.map(o => `
+        <div class="order-card">
+          <div class="order-card-header">
+            <div>
+              <div class="order-ref">${o.id}</div>
+              <div class="order-date">${formatDate(o.completedAt || o.createdAt)} · ${o.studentName}</div>
+            </div>
+            <span class="status-badge Completed">Completed</span>
+          </div>
+          <div class="order-items-preview">
+            ${o.items.map(i => `${i.emoji} ${i.name} ×${i.qty}`).join('<br>')}
+          </div>
+          <div class="order-total">${formatTZS(o.total)}</div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function completeOrder(orderId) {
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order || order.status !== 'Pending') return;
+    order.status = 'Completed';
+    order.completedAt = Date.now();
+    saveState();
+    renderCashier();
+    toast(`Order ${orderId} marked as Completed`, 'success');
+  }
+
+  // -------------------- MANAGER --------------------
+  function showManagerView(viewId) {
+    $$('#manager-dashboard .view').forEach(v => v.classList.remove('active'));
+    const view = document.getElementById(viewId);
+    if (view) view.classList.add('active');
+    $$('#manager-dashboard .nav-item').forEach(n => {
+      n.classList.toggle('active', n.dataset.view === viewId);
+    });
+    const titles = {
+      'manager-overview': 'Management Overview',
+      'manager-sales': 'Sales & Revenue',
+      'manager-items': 'Popular Items',
+    };
+    $('#manager-view-title').textContent = titles[viewId] || 'Overview';
+  }
+
+  function getFilteredOrders() {
+    const filter = $('#manager-date-filter')?.value || 'all';
+    const now = Date.now();
+    return state.orders.filter(o => {
+      if (filter === 'today') {
+        const start = new Date(); start.setHours(0, 0, 0, 0);
+        return o.createdAt >= start.getTime();
+      }
+      if (filter === 'week') {
+        return o.createdAt >= now - 7 * 86400000;
+      }
+      return true;
+    });
+  }
+
+  function renderManager() {
+    const orders = getFilteredOrders();
+    const completed = orders.filter(o => o.status === 'Completed');
+    const pending = orders.filter(o => o.status === 'Pending');
+    const totalSales = completed.reduce((s, o) => s + o.total, 0);
+
+    $('#mgr-total-sales').textContent = formatTZS(totalSales);
+    $('#mgr-total-orders').textContent = orders.length;
+    $('#mgr-completed').textContent = completed.length;
+    $('#mgr-pending').textContent = pending.length;
+
+    // Category performance
+    const catSales = {};
+    completed.forEach(o => {
+      o.items.forEach(i => {
+        const food = FOOD_ITEMS.find(f => f.id === i.id);
+        const cat = food ? food.category : 'Other';
+        catSales[cat] = (catSales[cat] || 0) + i.price * i.qty;
+      });
+    });
+    const maxCat = Math.max(...Object.values(catSales), 1);
+    const chartEl = $('#category-chart');
+    const cats = Object.keys(catSales).length ? Object.entries(catSales) : [['No data', 0]];
+    chartEl.innerHTML = cats
+      .sort((a, b) => b[1] - a[1])
+      .map(([cat, val]) => `
+        <div class="bar-row">
+          <span class="bar-label">${cat}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${(val / maxCat) * 100}%"></div></div>
+          <span class="bar-value">${formatTZS(val)}</span>
+        </div>
+      `).join('');
+
+    // Recent transactions
+    const recent = completed.slice().sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt)).slice(0, 8);
+    const txEl = $('#recent-tx');
+    if (recent.length === 0) {
+      txEl.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem;">No completed transactions yet.</p>';
+    } else {
+      txEl.innerHTML = recent.map(o => `
+        <div class="tx-item">
+          <div>
+            <strong>${o.id}</strong>
+            <div class="tx-meta">${o.studentName} · ${formatDate(o.completedAt || o.createdAt)}</div>
+          </div>
+          <span class="tx-amount">${formatTZS(o.total)}</span>
+        </div>
+      `).join('');
+    }
+
+    // Revenue summary
+    $('#revenue-summary').innerHTML = `
+      <div class="revenue-item"><span>Completed Revenue</span><strong>${formatTZS(totalSales)}</strong></div>
+      <div class="revenue-item"><span>Pending Value</span><strong>${formatTZS(pending.reduce((s, o) => s + o.total, 0))}</strong></div>
+      <div class="revenue-item"><span>Avg. Order Value</span><strong>${formatTZS(completed.length ? Math.round(totalSales / completed.length) : 0)}</strong></div>
+      <div class="revenue-item"><span>Orders in Period</span><strong>${orders.length}</strong></div>
+    `;
+
+    // Popular items
+    const itemCounts = {};
+    completed.forEach(o => {
+      o.items.forEach(i => {
+        if (!itemCounts[i.id]) itemCounts[i.id] = { name: i.name, emoji: i.emoji, qty: 0, revenue: 0 };
+        itemCounts[i.id].qty += i.qty;
+        itemCounts[i.id].revenue += i.price * i.qty;
+      });
+    });
+    const popular = Object.values(itemCounts).sort((a, b) => b.qty - a.qty).slice(0, 8);
+    const popEl = $('#popular-items');
+    if (popular.length === 0) {
+      popEl.innerHTML = '<p style="color:var(--text-muted);">No sales data yet. Complete some orders to see popular items.</p>';
+    } else {
+      popEl.innerHTML = popular.map((item, idx) => `
+        <div class="popular-item">
+          <div class="popular-rank">${idx + 1}</div>
+          <div class="popular-info">
+            <strong>${item.emoji} ${item.name}</strong>
+            <small>${formatTZS(item.revenue)} revenue</small>
+          </div>
+          <span class="popular-qty">${item.qty} sold</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  // -------------------- ADMIN --------------------
+  function showAdminView(viewId) {
+    $$('#admin-dashboard .view').forEach(v => v.classList.remove('active'));
+    const view = document.getElementById(viewId);
+    if (view) view.classList.add('active');
+    $$('#admin-dashboard .nav-item').forEach(n => {
+      n.classList.toggle('active', n.dataset.view === viewId);
+    });
+    $('#admin-view-title').textContent = viewId === 'admin-users' ? 'User Overview' : 'Roles Overview';
+  }
+
+  function renderAdmin() {
+    const students = DEMO_USERS.filter(u => u.role === 'Student').length;
+    const cashiers = DEMO_USERS.filter(u => u.role === 'Cashier').length;
+    const managers = DEMO_USERS.filter(u => u.role === 'Manager').length;
+    const admins = DEMO_USERS.filter(u => u.role === 'Administrator').length;
+
+    $('#admin-students').textContent = students;
+    $('#admin-cashiers').textContent = cashiers;
+    $('#admin-managers').textContent = managers;
+    $('#admin-admins').textContent = admins;
+
+    const tbody = $('#users-table tbody');
+    tbody.innerHTML = DEMO_USERS.map(u => `
+      <tr>
+        <td>${u.name}</td>
+        <td>${u.role}</td>
+        <td><span class="status-active">${u.status}</span></td>
+        <td style="color:var(--text-muted);font-size:0.8rem;">${u.note}</td>
+      </tr>
+    `).join('');
+
+    $('#roles-overview').innerHTML = [
+      { icon: '🎓', name: 'Student', desc: 'Browse menu, order food, manage digital wallet, view order history.', count: students },
+      { icon: '🧾', name: 'Cashier', desc: 'View incoming orders, confirm completion, manage service queue.', count: cashiers },
+      { icon: '📊', name: 'Manager', desc: 'Monitor sales, view analytics, track popular items and revenue.', count: managers },
+      { icon: '🛡️', name: 'Administrator', desc: 'Oversee user accounts and role distribution across the system.', count: admins },
+    ].map(r => `
+      <div class="role-overview-card">
+        <h4>${r.icon} ${r.name}</h4>
+        <p>${r.desc}</p>
+        <div class="count">${r.count}</div>
+      </div>
+    `).join('');
+  }
+
+  // -------------------- EVENT BINDING --------------------
+  function bindEvents() {
+    // Role selection
+    $$('.role-card').forEach(card => {
+      card.addEventListener('click', () => loginAs(card.dataset.role));
+    });
+
+    // Logout buttons
+    ['logout-student', 'logout-cashier', 'logout-manager', 'logout-admin'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', logout);
+    });
+
+    // Student nav
+    $$('#student-dashboard .nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        showStudentView(item.dataset.view);
+        if (item.dataset.view === 'student-home') renderHomeStats();
+        if (item.dataset.view === 'student-menu') renderMenu();
+        if (item.dataset.view === 'student-cart') renderCart();
+        if (item.dataset.view === 'student-orders') renderStudentOrders();
+        if (item.dataset.view === 'student-wallet') updateWalletDisplays();
+      });
+    });
+
+    // Quick action / goto buttons
+    document.body.addEventListener('click', (e) => {
+      const goto = e.target.closest('[data-goto]');
+      if (goto) {
+        showStudentView(goto.dataset.goto);
+        if (goto.dataset.goto === 'student-menu') renderMenu();
+        if (goto.dataset.goto === 'student-cart') renderCart();
+        if (goto.dataset.goto === 'student-orders') renderStudentOrders();
+      }
+
+      // Add to cart
+      const addBtn = e.target.closest('[data-add]');
+      if (addBtn) addToCart(addBtn.dataset.add);
+
+      // Qty controls
+      const plus = e.target.closest('[data-qty-plus]');
+      if (plus) changeQty(plus.dataset.qtyPlus, 1);
+      const minus = e.target.closest('[data-qty-minus]');
+      if (minus) changeQty(minus.dataset.qtyMinus, -1);
+
+      // Remove
+      const remove = e.target.closest('[data-remove]');
+      if (remove) removeFromCart(remove.dataset.remove);
+
+      // Complete order (cashier)
+      const complete = e.target.closest('[data-complete]');
+      if (complete) completeOrder(complete.dataset.complete);
+
+      // Category tabs
+      const cat = e.target.closest('.cat-tab');
+      if (cat) {
+        state.activeCategory = cat.dataset.cat;
+        renderMenu();
+      }
+
+      // Order filter
+      const filterBtn = e.target.closest('.filter-btn');
+      if (filterBtn) {
+        $$('.filter-btn').forEach(b => b.classList.remove('active'));
+        filterBtn.classList.add('active');
+        state.orderFilter = filterBtn.dataset.filter;
+        renderStudentOrders();
+      }
+    });
+
+    // Checkout
+    $('#checkout-btn')?.addEventListener('click', checkout);
+
+    // Wallet visibility
+    $('#toggle-wallet-visibility')?.addEventListener('click', () => {
+      state.walletVisible = !state.walletVisible;
+      saveState();
+      updateWalletDisplays();
+    });
+    $('#toggle-wallet-page')?.addEventListener('click', () => {
+      state.walletVisible = !state.walletVisible;
+      saveState();
+      updateWalletDisplays();
+    });
+
+    // Cashier nav
+    $$('#cashier-dashboard .nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        showCashierView(item.dataset.view);
+        renderCashier();
+      });
+    });
+
+    // Manager nav
+    $$('#manager-dashboard .nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        showManagerView(item.dataset.view);
+        renderManager();
+      });
+    });
+    $('#manager-date-filter')?.addEventListener('change', renderManager);
+
+    // Admin nav
+    $$('#admin-dashboard .nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        showAdminView(item.dataset.view);
+        renderAdmin();
+      });
+    });
+
+    // Receipt modal
+    $('#close-receipt')?.addEventListener('click', () => {
+      $('#receipt-modal').classList.add('hidden');
+    });
+    $('#download-receipt')?.addEventListener('click', downloadReceipt);
+    $('#share-receipt')?.addEventListener('click', shareReceipt);
+    $('#receipt-modal .modal-backdrop')?.addEventListener('click', () => {
+      $('#receipt-modal').classList.add('hidden');
+    });
+
+    // Order detail modal close
+    $$('.close-modal').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.closest('.modal').classList.add('hidden');
+      });
+    });
+    $('#order-modal .modal-backdrop')?.addEventListener('click', () => {
+      $('#order-modal').classList.add('hidden');
+    });
+  }
+
+  // -------------------- INIT --------------------
+  function init() {
+    loadState();
+    bindEvents();
+    updateCartBadge();
+    showScreen('login-screen');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

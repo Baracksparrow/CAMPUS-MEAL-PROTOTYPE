@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusMeal – Your campus. Your food. Your wallet.</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Toast notifications -->
+  <div id="toast-container"></div>
+
+  <!-- ========== ROLE SELECTION / DEMO LOGIN ========== -->
+  <section id="login-screen" class="screen active">
+    <div class="login-bg"></div>
+    <div class="login-card glass">
+      <div class="brand">
+        <div class="logo">CM</div>
+        <h1>CampusMeal</h1>
+        <p class="tagline">Your campus. Your food. Your wallet.</p>
+      </div>
+      <p class="demo-badge">Demonstration Prototype · Sample Data Only</p>
+      <h2>Select Demo Role</h2>
+      <p class="login-hint">Choose a role to explore the CampusMeal dashboards. No real authentication is performed.</p>
+      <div class="role-grid">
+        <button class="role-card" data-role="student">
+          <span class="role-icon">🎓</span>
+          <span class="role-name">Student</span>
+          <span class="role-desc">Order food · Manage wallet · View history</span>
+        </button>
+        <button class="role-card" data-role="cashier">
+          <span class="role-icon">🧾</span>
+          <span class="role-name">Cashier</span>
+          <span class="role-desc">Process orders · Confirm completion</span>
+        </button>
+        <button class="role-card" data-role="manager">
+          <span class="role-icon">📊</span>
+          <span class="role-name">Manager</span>
+          <span class="role-desc">Sales · Analytics · Reports</span>
+        </button>
+        <button class="role-card" data-role="admin">
+          <span class="role-icon">🛡️</span>
+          <span class="role-name">Administrator</span>
+          <span class="role-desc">Users · Roles · Overview</span>
+        </button>
+      </div>
+      <p class="footer-note">Academic demonstration only · No real payments or student data</p>
+    </div>
+  </section>
+
+  <!-- ========== STUDENT DASHBOARD ========== -->
+  <section id="student-dashboard" class="screen">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo small">CM</div>
+        <span>CampusMeal</span>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="student-home"><span class="nav-icon">🏠</span> Dashboard</button>
+        <button class="nav-item" data-view="student-menu"><span class="nav-icon">🍽️</span> Menu</button>
+        <button class="nav-item" data-view="student-cart"><span class="nav-icon">🛒</span> Cart <span id="cart-badge" class="badge hidden">0</span></button>
+        <button class="nav-item" data-view="student-orders"><span class="nav-icon">📦</span> My Orders</button>
+        <button class="nav-item" data-view="student-wallet"><span class="nav-icon">💳</span> Wallet</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <span class="avatar">JS</span>
+          <div>
+            <strong id="student-name">Juma Said</strong>
+            <small>Student · Demo</small>
+          </div>
+        </div>
+        <button id="logout-student" class="btn-ghost btn-sm">Switch Role</button>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <h2 id="student-view-title">Dashboard</h2>
+        <div class="topbar-actions">
+          <div class="wallet-pill" id="wallet-pill">
+            <span>Wallet</span>
+            <strong id="wallet-display">TZS 0</strong>
+            <button id="toggle-wallet-visibility" class="icon-btn" title="Show/Hide balance">👁</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Student Home -->
+      <div id="student-home" class="view active">
+        <div class="welcome-banner glass">
+          <div>
+            <h3>Karibu, <span id="welcome-name">Juma</span> 👋</h3>
+            <p>Order your favourite campus meals and pay with your digital wallet.</p>
+          </div>
+          <button class="btn-primary" data-goto="student-menu">Browse Menu</button>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card glass">
+            <span class="stat-label">Wallet Balance</span>
+            <strong class="stat-value accent-green" id="home-wallet">TZS 0</strong>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-label">Active Orders</span>
+            <strong class="stat-value" id="home-pending">0</strong>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-label">Completed Orders</span>
+            <strong class="stat-value" id="home-completed">0</strong>
+          </div>
+        </div>
+        <h3 class="section-title">Quick Actions</h3>
+        <div class="quick-actions">
+          <button class="action-card glass" data-goto="student-menu"><span>🍽️</span> Order Food</button>
+          <button class="action-card glass" data-goto="student-cart"><span>🛒</span> View Cart</button>
+          <button class="action-card glass" data-goto="student-orders"><span>📦</span> Order History</button>
+          <button class="action-card glass" data-goto="student-wallet"><span>💳</span> Top-up Info</button>
+        </div>
+        <h3 class="section-title">Recent Orders</h3>
+        <div id="home-recent-orders" class="orders-list"></div>
+      </div>
+
+      <!-- Student Menu -->
+      <div id="student-menu" class="view">
+        <div class="category-tabs" id="category-tabs"></div>
+        <div id="menu-grid" class="menu-grid"></div>
+      </div>
+
+      <!-- Student Cart -->
+      <div id="student-cart" class="view">
+        <div id="cart-empty" class="empty-state glass hidden">
+          <span class="empty-icon">🛒</span>
+          <h3>Your cart is empty</h3>
+          <p>Browse the menu and add some delicious items.</p>
+          <button class="btn-primary" data-goto="student-menu">Browse Menu</button>
+        </div>
+        <div id="cart-content" class="cart-layout">
+          <div id="cart-items" class="cart-items"></div>
+          <div class="cart-summary glass">
+            <h3>Order Summary</h3>
+            <div class="summary-row"><span>Subtotal</span><span id="cart-subtotal">TZS 0</span></div>
+            <div class="summary-row total"><span>Total</span><span id="cart-total">TZS 0</span></div>
+            <div class="wallet-check">
+              <span>Wallet Balance</span>
+              <strong id="cart-wallet">TZS 0</strong>
+            </div>
+            <p id="insufficient-funds" class="error-text hidden">Insufficient wallet balance. Please top up or remove items.</p>
+            <button id="checkout-btn" class="btn-primary btn-block">Checkout with Wallet</button>
+            <p class="demo-note">Simulated payment · No real money is transferred</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Orders -->
+      <div id="student-orders" class="view">
+        <div class="filter-tabs">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="Pending">Pending</button>
+          <button class="filter-btn" data-filter="Completed">Completed</button>
+        </div>
+        <div id="orders-list" class="orders-list"></div>
+      </div>
+
+      <!-- Student Wallet -->
+      <div id="student-wallet" class="view">
+        <div class="wallet-hero glass">
+          <span class="wallet-label">Available Balance</span>
+          <h2 id="wallet-page-balance" class="wallet-big">TZS 0</h2>
+          <button id="toggle-wallet-page" class="btn-ghost btn-sm">Show / Hide</button>
+        </div>
+        <div class="info-cards">
+          <div class="info-card glass">
+            <h4>About Digital Wallet</h4>
+            <p>This is a simulated digital wallet for demonstration. In a real system students would top up via mobile money or bank transfer. All transactions here are fictional sample data.</p>
+          </div>
+          <div class="info-card glass">
+            <h4>Demo Tip</h4>
+            <p>Wallet balance is stored in browser localStorage. Refreshing the page keeps your demo balance and orders.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ========== CASHIER DASHBOARD ========== -->
+  <section id="cashier-dashboard" class="screen">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo small">CM</div>
+        <span>CampusMeal</span>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="cashier-pending"><span class="nav-icon">⏳</span> Pending Orders</button>
+        <button class="nav-item" data-view="cashier-completed"><span class="nav-icon">✅</span> Completed</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <span class="avatar">AM</span>
+          <div>
+            <strong>Amina Mwangi</strong>
+            <small>Cashier · Demo</small>
+          </div>
+        </div>
+        <button id="logout-cashier" class="btn-ghost btn-sm">Switch Role</button>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <h2 id="cashier-view-title">Pending Orders</h2>
+        <span class="live-badge">Live Demo</span>
+      </header>
+      <div id="cashier-pending" class="view active">
+        <div id="pending-orders-list" class="orders-grid"></div>
+      </div>
+      <div id="cashier-completed" class="view">
+        <div id="completed-orders-list" class="orders-grid"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ========== MANAGER DASHBOARD ========== -->
+  <section id="manager-dashboard" class="screen">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo small">CM</div>
+        <span>CampusMeal</span>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="manager-overview"><span class="nav-icon">📊</span> Overview</button>
+        <button class="nav-item" data-view="manager-sales"><span class="nav-icon">💰</span> Sales</button>
+        <button class="nav-item" data-view="manager-items"><span class="nav-icon">🍕</span> Popular Items</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <span class="avatar">DK</span>
+          <div>
+            <strong>David Kimaro</strong>
+            <small>Manager · Demo</small>
+          </div>
+        </div>
+        <button id="logout-manager" class="btn-ghost btn-sm">Switch Role</button>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <h2 id="manager-view-title">Management Overview</h2>
+        <div class="date-filter">
+          <select id="manager-date-filter">
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+          </select>
+        </div>
+      </header>
+      <div id="manager-overview" class="view active">
+        <div class="stats-row">
+          <div class="stat-card glass">
+            <span class="stat-label">Total Sales</span>
+            <strong class="stat-value accent-green" id="mgr-total-sales">TZS 0</strong>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-label">Total Orders</span>
+            <strong class="stat-value" id="mgr-total-orders">0</strong>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-label">Completed</span>
+            <strong class="stat-value accent-cyan" id="mgr-completed">0</strong>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-label">Pending</span>
+            <strong class="stat-value accent-purple" id="mgr-pending">0</strong>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-card glass">
+            <h4>Sales by Category</h4>
+            <div id="category-chart" class="bar-chart"></div>
+          </div>
+          <div class="chart-card glass">
+            <h4>Recent Transactions</h4>
+            <div id="recent-tx" class="tx-list"></div>
+          </div>
+        </div>
+      </div>
+      <div id="manager-sales" class="view">
+        <div class="chart-card glass full">
+          <h4>Revenue Summary</h4>
+          <div id="revenue-summary" class="revenue-grid"></div>
+        </div>
+      </div>
+      <div id="manager-items" class="view">
+        <div class="chart-card glass full">
+          <h4>Popular Food Items</h4>
+          <div id="popular-items" class="popular-list"></div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ========== ADMIN DASHBOARD ========== -->
+  <section id="admin-dashboard" class="screen">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo small">CM</div>
+        <span>CampusMeal</span>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="admin-users"><span class="nav-icon">👥</span> Users</button>
+        <button class="nav-item" data-view="admin-roles"><span class="nav-icon">🔑</span> Roles</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <span class="avatar">EN</span>
+          <div>
+            <strong>Esther Nkosi</strong>
+            <small>Administrator · Demo</small>
+          </div>
+        </div>
+        <button id="logout-admin" class="btn-ghost btn-sm">Switch Role</button>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <h2 id="admin-view-title">User Overview</h2>
+      </header>
+      <div id="admin-users" class="view active">
+        <div class="stats-row">
+          <div class="stat-card glass"><span class="stat-label">Students</span><strong class="stat-value" id="admin-students">0</strong></div>
+          <div class="stat-card glass"><span class="stat-label">Cashiers</span><strong class="stat-value" id="admin-cashiers">0</strong></div>
+          <div class="stat-card glass"><span class="stat-label">Managers</span><strong class="stat-value" id="admin-managers">0</strong></div>
+          <div class="stat-card glass"><span class="stat-label">Admins</span><strong class="stat-value" id="admin-admins">0</strong></div>
+        </div>
+        <div class="table-card glass">
+          <h4>Demo Accounts</h4>
+          <div class="table-wrap">
+            <table id="users-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div id="admin-roles" class="view">
+        <div class="roles-grid" id="roles-overview"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ========== RECEIPT MODAL ========== -->
+  <div id="receipt-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content glass receipt-modal">
+      <div class="receipt" id="receipt-content">
+        <div class="receipt-header">
+          <div class="logo">CM</div>
+          <h3>CampusMeal</h3>
+          <p>Digital Receipt · Demonstration Only</p>
+        </div>
+        <div class="receipt-body" id="receipt-body"></div>
+        <div class="receipt-footer">
+          <p>Thank you for using CampusMeal</p>
+          <p class="small">Simulated transaction · No real payment processed</p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="share-receipt" class="btn-secondary">Share Receipt</button>
+        <button id="download-receipt" class="btn-secondary">Download</button>
+        <button id="close-receipt" class="btn-primary">Finish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== ORDER DETAIL MODAL ========== -->
+  <div id="order-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content glass">
+      <div class="modal-header">
+        <h3>Order Details</h3>
+        <button class="icon-btn close-modal">✕</button>
+      </div>
+      <div id="order-detail-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
