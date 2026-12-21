@@ -32,6 +32,23 @@ CREATE TABLE IF NOT EXISTS users (
  google_sub TEXT UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+CREATE TABLE IF NOT EXISTS student_budgets (
+ user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0),
+ total_added INTEGER NOT NULL DEFAULT 0 CHECK(total_added >= 0),
+ total_spent INTEGER NOT NULL DEFAULT 0 CHECK(total_spent >= 0),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS budget_transactions (
+ id TEXT PRIMARY KEY,
+ user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ type TEXT NOT NULL CHECK(type IN ('ALLOCATION','TOP_UP','FOOD_EXPENSE')),
+ amount INTEGER NOT NULL CHECK(amount > 0),
+ description TEXT NOT NULL,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_budget_transactions_user ON budget_transactions(user_id, created_at DESC);
 `);
 const addAdmin = db.prepare(`
  INSERT INTO users(id,email,name,role,status)
@@ -95,6 +112,51 @@ app.post('/api/admin/users',auth,admin,adminLimit,(req,res)=>{
  if(!ROLES.includes(role)||!STATUSES.includes(status)) return res.status(400).json({message:'Choose a valid role and account status.'});
  try {const id=crypto.randomUUID();db.prepare('INSERT INTO users(id,email,name,role,status) VALUES(?,?,?,?,?)').run(id,email,name,role,status);res.status(201).json({user:db.prepare('SELECT id,email,name,role,status FROM users WHERE id=?').get(id)});}
  catch(e){if(String(e.code).startsWith('SQLITE_CONSTRAINT'))return res.status(409).json({message:'An account with this email already exists.'});console.error(e);res.status(500).json({message:'Could not create account.'});}
+});
+
+function studentOnly(req,res,next) {
+ if(req.user.role!=='Student') return res.status(403).json({message:'Student access is required.'});
+ next();
+}
+function getStudentBudget(userId) {
+ const budget=db.prepare('SELECT balance,total_added AS totalAdded,total_spent AS totalSpent,created_at AS createdAt,updated_at AS updatedAt FROM student_budgets WHERE user_id=?').get(userId);
+ const transactions=db.prepare('SELECT id,type,amount,description,created_at AS createdAt FROM budget_transactions WHERE user_id=? ORDER BY created_at DESC LIMIT 30').all(userId);
+ return { budget: budget || null, transactions };
+}
+app.get('/api/student/budget',auth,studentOnly,(req,res)=>res.json(getStudentBudget(req.user.id)));
+app.post('/api/student/budget/funds',auth,studentOnly,adminLimit,(req,res)=>{
+ const amount=Number(req.body?.amount), description=String(req.body?.description||'').trim();
+ if(!Number.isSafeInteger(amount)||amount<100||amount>100000000) return res.status(400).json({message:'Enter an amount between TZS 100 and TZS 100,000,000.'});
+ if(description.length>120) return res.status(400).json({message:'Description must be 120 characters or fewer.'});
+ const id=crypto.randomUUID();
+ const add=db.transaction(()=>{
+  db.prepare("INSERT INTO student_budgets(user_id,balance,total_added,total_spent) VALUES(?,?,?,0) ON CONFLICT(user_id) DO UPDATE SET balance=balance+excluded.balance,total_added=total_added+excluded.total_added,updated_at=CURRENT_TIMESTAMP")
+   .run(req.user.id,amount,amount);
+  db.prepare('INSERT INTO budget_transactions(id,user_id,type,amount,description) VALUES(?,?,?,?,?)')
+   .run(id,req.user.id,'TOP_UP',amount,description||'Budget funds added');
+ });
+ try { add(); res.status(201).json(getStudentBudget(req.user.id)); }
+ catch(e){ console.error('Budget funds update failed:',e); res.status(500).json({message:'Could not update the food budget.'}); }
+});
+app.post('/api/student/budget/expenses',auth,studentOnly,adminLimit,(req,res)=>{
+ const amount=Number(req.body?.amount), description=String(req.body?.description||'').trim();
+ if(!Number.isSafeInteger(amount)||amount<1||amount>100000000) return res.status(400).json({message:'Enter a valid food expense amount.'});
+ if(!description||description.length>120) return res.status(400).json({message:'Describe the food expense (up to 120 characters).'});
+ const id=crypto.randomUUID();
+ try {
+  const record=db.transaction(()=>{
+   const budget=db.prepare('SELECT balance FROM student_budgets WHERE user_id=?').get(req.user.id);
+   if(!budget) throw new Error('Create your food budget before recording an expense.');
+   if(budget.balance<amount) throw new Error('This expense is higher than your available food budget.');
+   db.prepare('UPDATE student_budgets SET balance=balance-?,total_spent=total_spent+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?').run(amount,amount,req.user.id);
+   db.prepare('INSERT INTO budget_transactions(id,user_id,type,amount,description) VALUES(?,?,?,?,?)').run(id,req.user.id,'FOOD_EXPENSE',amount,description);
+  });
+  record(); res.status(201).json(getStudentBudget(req.user.id));
+ } catch(e) {
+  const message=e.message||'Could not record the food expense.';
+  const status=/higher than|Create your/.test(message)?400:500;
+  res.status(status).json({message});
+ }
 });
 app.get('/api/health',(req,res)=>res.json({status:'ok'}));
 app.get('/',(req,res)=>{const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').replaceAll('__GOOGLE_CLIENT_ID__',GOOGLE_CLIENT_ID);res.type('html').send(html);});
