@@ -225,6 +225,7 @@
   }
 
   function enterAuthenticatedSession(user) {
+    window.campusMealCurrentUserId = user.id;
     const roleMap = { Student: 'student', Cashier: 'cashier', Manager: 'manager', UniversityAdmin: 'admin' };
     const role = roleMap[user.role];
     if (!role) throw new Error('Your account has an unsupported role.');
@@ -1083,48 +1084,75 @@
   }
 
   // -------------------- ADMIN --------------------
+  let adminUsersCache = [];
   function showAdminView(viewId) {
     $$('#admin-dashboard .view').forEach(v => v.classList.remove('active'));
-    const view = document.getElementById(viewId);
-    if (view) view.classList.add('active');
-    $$('#admin-dashboard .nav-item').forEach(n => {
-      n.classList.toggle('active', n.dataset.view === viewId);
-    });
-    $('#admin-view-title').textContent = viewId === 'admin-users' ? 'User Overview' : 'Roles Overview';
+    const view = document.getElementById(viewId); if (view) view.classList.add('active');
+    $$('#admin-dashboard .nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === viewId));
+    const titles = { 'admin-users':'User Management', 'admin-roles':'Roles & Permissions', 'admin-audit':'Security Audit Log' };
+    $('#admin-view-title').textContent = titles[viewId] || 'Administration';
+    if (viewId === 'admin-audit') renderAdminAudit();
   }
-
+  async function adminApi(url, options = {}) {
+    const response = await fetch(url,{credentials:'same-origin',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
+    const result = await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(result.message || 'Administrator request failed.');
+    return result;
+  }
+  function renderAdminUsers() {
+    const query = ($('#admin-user-search')?.value || '').trim().toLowerCase();
+    const roleFilter = $('#admin-role-filter')?.value || 'all';
+    const statusFilter = $('#admin-status-filter')?.value || 'all';
+    const filtered = adminUsersCache.filter(user => (!query || [user.name,user.email,user.role].some(value=>String(value||'').toLowerCase().includes(query))) && (roleFilter==='all'||user.role===roleFilter) && (statusFilter==='all'||user.status===statusFilter));
+    const tbody = $('#users-table tbody');
+    if (!filtered.length) { tbody.innerHTML='<tr><td colspan="5" class="admin-empty">No accounts match these filters.</td></tr>'; return; }
+    const roleOptions = role => ['Student','Cashier','Manager','UniversityAdmin'].map(value=>'<option value="'+value+'" '+(role===value?'selected':'')+'>'+(value==='UniversityAdmin'?'University Admin':value)+'</option>').join('');
+    const statusOptions = status => ['Active','Pending','Suspended','Locked'].map(value=>'<option value="'+value+'" '+(status===value?'selected':'')+'>'+value+'</option>').join('');
+    tbody.innerHTML = filtered.map(user => {
+      const protectedAccount = user.isSuperAdmin || user.id === window.campusMealCurrentUserId;
+      const accountName = escapeReviewText(user.name || user.email);
+      return '<tr><td><strong>'+accountName+'</strong><small class="admin-email">'+escapeReviewText(user.email)+'</small></td>' +
+        '<td>'+(protectedAccount?'<span class="admin-static-value">'+escapeReviewText(user.role)+(user.isSuperAdmin?' · Protected':' · Your account')+'</span>':'<select class="admin-inline-select" data-role-for="'+user.id+'" aria-label="Role for '+accountName+'">'+roleOptions(user.role)+'</select>')+'</td>' +
+        '<td>'+(protectedAccount?'<span class="status-pill '+user.status.toLowerCase()+'">'+escapeReviewText(user.status)+'</span>':'<select class="admin-inline-select" data-status-for="'+user.id+'" aria-label="Status for '+accountName+'">'+statusOptions(user.status)+'</select>')+'</td>' +
+        '<td><small class="admin-date">'+(user.createdAt?escapeReviewText(new Date(user.createdAt).toLocaleDateString('en-TZ')):'—')+'</small></td>' +
+        '<td>'+(protectedAccount?'<span class="admin-protected">Protected</span>':'<button class="btn-secondary btn-sm" type="button" data-save-user="'+user.id+'">Save changes</button>')+'</td></tr>';
+    }).join('');
+  }
   async function renderAdmin() {
     try {
-      const response = await fetch('/api/admin/users', { credentials: 'same-origin' });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || 'Could not load registered accounts.');
-      const users = result.users || [];
+      const result = await adminApi('/api/admin/users'); adminUsersCache = result.users || [];
       const roles = [
-        { key: 'Student', icon: '🎓', name: 'Student', desc: 'Browse menu, order food, manage digital wallet, view order history.' },
-        { key: 'Cashier', icon: '🧾', name: 'Cashier', desc: 'View incoming orders and process cafeteria orders.' },
-        { key: 'Manager', icon: '📊', name: 'Manager', desc: 'Monitor sales, performance and revenue.' },
-        { key: 'UniversityAdmin', icon: '🛡️', name: 'University Administrator', desc: 'Oversee registered user accounts and role assignments.' },
+        {key:'Student',icon:'🎓',name:'Student',desc:'Manage food budgets, browse the cafeteria menu, place orders and review meal history.'},
+        {key:'Cashier',icon:'🧾',name:'Cashier',desc:'Process incoming cafeteria orders and confirm collection.'},
+        {key:'Manager',icon:'📊',name:'Manager',desc:'Monitor cafeteria operations, sales, inventory and performance.'},
+        {key:'UniversityAdmin',icon:'🛡️',name:'University Administrator',desc:'System-wide authority over accounts, roles, operations, finances, reporting and configuration.'}
       ];
-      const counts = Object.fromEntries(roles.map(role => [role.key, users.filter(user => user.role === role.key).length]));
-      $('#admin-students').textContent = counts.Student;
-      $('#admin-cashiers').textContent = counts.Cashier;
-      $('#admin-managers').textContent = counts.Manager;
-      $('#admin-admins').textContent = counts.UniversityAdmin;
-      $('#users-table tbody').innerHTML = users.map(user => `
-        <tr><td>${escapeReviewText(user.name || user.email)}</td>
-        <td>${escapeReviewText(user.role)}</td>
-        <td><span class="status-active">${escapeReviewText(user.status)}</span></td>
-        <td style="color:var(--text-muted);font-size:0.8rem;">${escapeReviewText(user.email)}</td></tr>
-      `).join('');
-      $('#roles-overview').innerHTML = roles.map(role => `
-        <div class="role-overview-card"><h4>${role.icon} ${role.name}</h4>
-        <p>${role.desc}</p><div class="count">${counts[role.key]}</div></div>
-      `).join('');
-    } catch (error) {
-      toast(error.message, 'error');
-    }
+      const counts = Object.fromEntries(roles.map(role=>[role.key,adminUsersCache.filter(user=>user.role===role.key).length]));
+      $('#admin-students').textContent=counts.Student; $('#admin-cashiers').textContent=counts.Cashier; $('#admin-managers').textContent=counts.Manager; $('#admin-admins').textContent=counts.UniversityAdmin;
+      renderAdminUsers();
+      $('#roles-overview').innerHTML=roles.map(role=>'<div class="role-overview-card"><h4>'+role.icon+' '+role.name+'</h4><p>'+role.desc+'</p><div class="count">'+counts[role.key]+'</div></div>').join('');
+    } catch(error) { toast(error.message,'error'); }
   }
-
+  async function createAdminUser(event) {
+    event.preventDefault(); const form=event.currentTarget; const submit=form.querySelector('[type="submit"]); submit.disabled=true;
+    try {
+      await adminApi('/api/admin/users',{method:'POST',body:JSON.stringify({name:$('#new-user-name').value.trim(),email:$('#new-user-email').value.trim(),role:$('#new-user-role').value,status:$('#new-user-status').value})});
+      form.reset(); $('#new-user-status').value='Active'; toast('Account created successfully.','success'); await renderAdmin();
+    } catch(error) { toast(error.message,'error'); } finally { submit.disabled=false; }
+  }
+  async function saveAdminUser(userId) {
+    const role=document.querySelector('[data-role-for="'+userId+'"]')?.value; const status=document.querySelector('[data-status-for="'+userId+'"]')?.value;
+    if (!role||!status) return; if (!window.confirm('Apply this role and account-status change?')) return;
+    try { await adminApi('/api/admin/users/'+encodeURIComponent(userId),{method:'PUT',body:JSON.stringify({role,status})}); toast('Account permissions updated.','success'); await renderAdmin(); }
+    catch(error) { toast(error.message,'error'); }
+  }
+  async function renderAdminAudit() {
+    const body=$('#admin-audit-table tbody'); if(!body)return; body.innerHTML='<tr><td colspan="4">Loading audit history…</td></tr>';
+    try {
+      const result=await adminApi('/api/admin/audit-log');
+      body.innerHTML=result.entries.length?result.entries.map(entry=>'<tr><td>'+escapeReviewText(new Date(entry.createdAt).toLocaleString('en-TZ'))+'</td><td>'+escapeReviewText(entry.actorName||entry.actorEmail)+'</td><td>'+escapeReviewText(entry.action.replaceAll('_',' '))+'</td><td>'+escapeReviewText(entry.targetName||entry.targetEmail||'—')+'<small class="admin-email">'+escapeReviewText(JSON.stringify(entry.details))+'</small></td></tr>').join(''):'<tr><td colspan="4" class="admin-empty">No administrative actions recorded yet.</td></tr>';
+    } catch(error) { body.innerHTML='<tr><td colspan="4">'+escapeReviewText(error.message)+'</td></tr>'; }
+  }
   // -------------------- EVENT BINDING --------------------
   function bindEvents() {
     document.querySelectorAll('[data-theme-choice]').forEach(button => {
@@ -1242,13 +1270,15 @@
     $('#manager-date-filter')?.addEventListener('change', renderManager);
     $('#export-manager-report')?.addEventListener('click', exportManagerReport);
 
-    // Admin nav
-    $$('#admin-dashboard .nav-item').forEach(item => {
-      item.addEventListener('click', () => {
-        showAdminView(item.dataset.view);
-        renderAdmin();
-      });
+    // Admin navigation and account controls
+    $('#admin-dashboard .nav-item').forEach(item => {
+      item.addEventListener('click', () => { showAdminView(item.dataset.view); if(item.dataset.view!=='admin-audit') renderAdmin(); });
     });
+    $('#admin-create-user-form')?.addEventListener('submit', createAdminUser);
+    $('#admin-user-search')?.addEventListener('input', renderAdminUsers);
+    $('#admin-role-filter')?.addEventListener('change', renderAdminUsers);
+    $('#admin-status-filter')?.addEventListener('change', renderAdminUsers);
+    $('#users-table tbody')?.addEventListener('click', event => { const button=event.target.closest('[data-save-user]'); if(button) saveAdminUser(button.dataset.saveUser); });
 
     // Receipt modal
     $('#close-receipt')?.addEventListener('click', () => {
