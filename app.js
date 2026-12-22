@@ -31,6 +31,30 @@
     { id: 'f15', name: 'VIP Fish Fillet', category: 'VIP', price: 9500, emoji: '🐠', desc: 'Premium fillet with salad' },
   ];
 
+  // Real food photography used by the menu and cart.
+  // Images are hosted by Unsplash and Wikimedia Commons.
+  const FOOD_IMAGES = {
+    f1: 'https://upload.wikimedia.org/wikipedia/commons/6/65/Ugali_with_beef_and_sauce.JPG',
+    f2: 'https://images.unsplash.com/photo-1600699899970-b1c9fadd8f9e?auto=format&fit=crop&w=900&q=80',
+    f3: 'https://upload.wikimedia.org/wikipedia/commons/6/65/Ugali_with_beef_and_sauce.JPG',
+    f4: 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?auto=format&fit=crop&w=900&q=80',
+    f5: 'https://images.unsplash.com/photo-1630431343545-e9d2e0880487?auto=format&fit=crop&w=900&q=80',
+    f6: 'https://images.unsplash.com/photo-1630431343545-e9d2e0880487?auto=format&fit=crop&w=900&q=80',
+    f7: 'https://images.unsplash.com/photo-1634324092526-91f5e878b72f?auto=format&fit=crop&w=900&q=80',
+    f8: 'https://images.unsplash.com/photo-1634324092526-91f5e878b72f?auto=format&fit=crop&w=900&q=80',
+    f9: 'https://images.unsplash.com/photo-1634324092526-91f5e878b72f?auto=format&fit=crop&w=900&q=80',
+    f10: 'https://images.unsplash.com/photo-1772729996007-40bad08b3c40?auto=format&fit=crop&w=900&q=80',
+    f11: 'https://images.unsplash.com/photo-1772729996007-40bad08b3c40?auto=format&fit=crop&w=900&q=80',
+    f12: 'https://images.unsplash.com/photo-1630431343545-e9d2e0880487?auto=format&fit=crop&w=900&q=80',
+    f13: 'https://images.unsplash.com/photo-1630431343545-e9d2e0880487?auto=format&fit=crop&w=900&q=80',
+    f14: 'https://images.unsplash.com/photo-1630431343545-e9d2e0880487?auto=format&fit=crop&w=900&q=80',
+    f15: 'https://images.unsplash.com/photo-1600699899970-b1c9fadd8f9e?auto=format&fit=crop&w=900&q=80',
+  };
+
+  function foodImage(foodId) {
+    return FOOD_IMAGES[foodId] || FOOD_IMAGES.f8;
+  }
+
   const DEMO_USERS = [
     { id: 's1', name: 'Michael Vitus', role: 'Student', status: 'Active', note: 'Group member' },
     { id: 's2', name: 'Happiness Kadume', role: 'Student', status: 'Active', note: 'Group member' },
@@ -481,7 +505,7 @@
     const grid = $('#menu-grid');
     grid.innerHTML = items.map(f => `
       <div class="food-card">
-        <div class="food-img">${f.emoji}</div>
+        <div class="food-img"><img src="${foodImage(f.id)}" alt="${f.name}" loading="lazy"></div>
         <div class="food-body">
           <h4>${f.name}</h4>
           <span class="food-cat">${f.category}</span>
@@ -604,7 +628,7 @@
     const itemsEl = $('#cart-items');
     itemsEl.innerHTML = state.cart.map(item => `
       <div class="cart-item">
-        <div class="cart-item-img">${item.emoji}</div>
+        <div class="cart-item-img"><img src="${foodImage(item.id)}" alt="${item.name}" loading="lazy"></div>
         <div class="cart-item-info">
           <h4>${item.name}</h4>
           <div class="price">${formatTZS(item.price)} each</div>
