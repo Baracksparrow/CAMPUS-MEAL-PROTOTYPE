@@ -14,15 +14,17 @@
   <!-- Toast notifications -->
   <div id="toast-container"></div>
 
+  <!-- Global fixed theme switcher -->
+  <div class="theme-switcher global-theme-switcher" role="group" aria-label="Color theme">
+    <button type="button" data-theme-choice="light" aria-label="Use light theme" title="Light mode">☀️</button>
+    <button type="button" data-theme-choice="dark" aria-label="Use dark theme" title="Dark mode">🌙</button>
+  </div>
+
   <!-- ========== DEMO ACCESS / LOGIN ========== -->
   <section id="login-screen" class="screen active">
     <div class="login-bg"></div>
     <div class="login-card glass">
-      <div class="login-theme-control"><div class="theme-switcher" role="group" aria-label="Color theme">
-  <button type="button" data-theme-choice="light" aria-label="Use light theme" title="Light mode">☀️</button>
-  <button type="button" data-theme-choice="dark" aria-label="Use dark theme" title="Dark mode">🌙</button>
-  <button type="button" data-theme-choice="system" aria-label="Use system theme" title="System preference">💻</button>
-</div></div>
+      
       <div class="brand">
         <div class="logo">CM</div>
         <h1>CampusMeal</h1>
@@ -70,11 +72,7 @@
       <header class="topbar">
         <h2 id="student-view-title">Dashboard</h2>
         <div class="topbar-actions">
-<div class="theme-switcher" role="group" aria-label="Color theme">
-  <button type="button" data-theme-choice="light" aria-label="Use light theme" title="Light mode">☀️</button>
-  <button type="button" data-theme-choice="dark" aria-label="Use dark theme" title="Dark mode">🌙</button>
-  <button type="button" data-theme-choice="system" aria-label="Use system theme" title="System preference">💻</button>
-</div>
+
           <div class="wallet-pill" id="wallet-pill">
             <span>Wallet</span>
             <strong id="wallet-display">TZS 0</strong>
@@ -306,11 +304,7 @@
             <option value="VIP">VIP</option>
           </select>
           <span class="live-badge">Counter Active</span>
-          <div class="theme-switcher" role="group" aria-label="Color theme">
-  <button type="button" data-theme-choice="light" aria-label="Use light theme" title="Light mode">☀️</button>
-  <button type="button" data-theme-choice="dark" aria-label="Use dark theme" title="Dark mode">🌙</button>
-  <button type="button" data-theme-choice="system" aria-label="Use system theme" title="System preference">💻</button>
-</div>
+          
         </div>
       </header>
       <div id="cashier-pending" class="view active">
@@ -350,11 +344,7 @@
       <header class="topbar">
         <h2 id="manager-view-title">Management Overview</h2>
         <div class="date-filter">
-<div class="theme-switcher" role="group" aria-label="Color theme">
-  <button type="button" data-theme-choice="light" aria-label="Use light theme" title="Light mode">☀️</button>
-  <button type="button" data-theme-choice="dark" aria-label="Use dark theme" title="Dark mode">🌙</button>
-  <button type="button" data-theme-choice="system" aria-label="Use system theme" title="System preference">💻</button>
-</div>
+
           <select id="manager-date-filter">
             <option value="all">All Time</option>
             <option value="today">Today</option>
@@ -444,11 +434,7 @@
     <main class="main-content">
       <header class="topbar">
         <h2 id="admin-view-title">User Overview</h2>
-        <div class="theme-switcher" role="group" aria-label="Color theme">
-  <button type="button" data-theme-choice="light" aria-label="Use light theme" title="Light mode">☀️</button>
-  <button type="button" data-theme-choice="dark" aria-label="Use dark theme" title="Dark mode">🌙</button>
-  <button type="button" data-theme-choice="system" aria-label="Use system theme" title="System preference">💻</button>
-</div>
+        
       </header>
       <div id="admin-users" class="view active">
         <div class="admin-intro"><div><span class="admin-kicker">SYSTEM CONTROL</span><h3>Manage CampusMeal accounts</h3><p>Create accounts, assign access levels and control account status.</p></div><span class="admin-authority">Full administrator access</span></div>
