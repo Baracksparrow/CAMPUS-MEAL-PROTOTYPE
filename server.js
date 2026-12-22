@@ -49,11 +49,20 @@ CREATE TABLE IF NOT EXISTS budget_transactions (
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_budget_transactions_user ON budget_transactions(user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+ id TEXT PRIMARY KEY, actor_id TEXT NOT NULL REFERENCES users(id), target_user_id TEXT REFERENCES users(id),
+ action TEXT NOT NULL, details TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_log(created_at DESC);
 `);
+const userColumns = db.pragma('table_info(users)');
+if (!userColumns.some(column => column.name === 'is_super_admin')) db.exec('ALTER TABLE users ADD COLUMN is_super_admin INTEGER NOT NULL DEFAULT 0');
+db.exec("CREATE TRIGGER IF NOT EXISTS admin_audit_no_update BEFORE UPDATE ON admin_audit_log BEGIN SELECT RAISE(ABORT, 'Audit records are immutable'); END;");
+db.exec("CREATE TRIGGER IF NOT EXISTS admin_audit_no_delete BEFORE DELETE ON admin_audit_log BEGIN SELECT RAISE(ABORT, 'Audit records cannot be deleted'); END;");
 const addAdmin = db.prepare(`
- INSERT INTO users(id,email,name,role,status)
- VALUES(?,?,?,'UniversityAdmin','Active')
- ON CONFLICT(email) DO UPDATE SET role='UniversityAdmin', status='Active'
+ INSERT INTO users(id,email,name,role,status,is_super_admin)
+ VALUES(?,?,?,'UniversityAdmin','Active',1)
+ ON CONFLICT(email) DO UPDATE SET role='UniversityAdmin', status='Active', is_super_admin=1
 `);
 (process.env.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
  .forEach(email => addAdmin.run(crypto.randomUUID(), email, email.split('@')[0]));
@@ -67,7 +76,10 @@ app.use(cookieParser());
 const authLimit = rateLimit({ windowMs: 15*60*1000, limit: 20, standardHeaders: true, legacyHeaders: false });
 const adminLimit = rateLimit({ windowMs: 15*60*1000, limit: 60, standardHeaders: true, legacyHeaders: false });
 
-function safeUser(u) { return { id:u.id, email:u.email, name:u.name, role:u.role, status:u.status }; }
+function safeUser(u) { return { id:u.id, email:u.email, name:u.name, role:u.role, status:u.status, isSuperAdmin:Boolean(u.is_super_admin) }; }
+function writeAdminAudit(actorId,targetUserId,action,details) {
+ db.prepare('INSERT INTO admin_audit_log(id,actor_id,target_user_id,action,details) VALUES(?,?,?,?,?)').run(crypto.randomUUID(),actorId,targetUserId||null,action,JSON.stringify(details));
+}
 function session(res,u) {
  const token = jwt.sign({ sub:u.id }, JWT_SECRET, { expiresIn:'8h', issuer:'campusmeal-api', audience:'campusmeal-site' });
  res.cookie(COOKIE, token, { httpOnly:true, secure:process.env.NODE_ENV==='production', sameSite:'lax', path:'/', maxAge:8*60*60*1000 });
@@ -76,7 +88,7 @@ function auth(req,res,next) {
  try {
   const token=req.cookies[COOKIE]; if(!token) return res.status(401).json({message:'Please sign in.'});
   const claims=jwt.verify(token,JWT_SECRET,{issuer:'campusmeal-api',audience:'campusmeal-site'});
-  const u=db.prepare('SELECT id,email,name,role,status FROM users WHERE id=?').get(claims.sub);
+  const u=db.prepare('SELECT id,email,name,role,status,is_super_admin FROM users WHERE id=?').get(claims.sub);
   if(!u || u.status!=='Active') return res.status(401).json({message:'Your account is not active. Contact the administrator.'});
   req.user=u; next();
  } catch { return res.status(401).json({message:'Your session has expired. Please sign in again.'}); }
@@ -103,15 +115,36 @@ app.post('/api/auth/google',authLimit,async(req,res)=>{
 app.get('/api/auth/me',auth,(req,res)=>res.json({user:req.user}));
 app.post('/api/auth/logout',(req,res)=>{res.clearCookie(COOKIE,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/'});res.status(204).end();});
 app.get('/api/admin/users',auth,admin,adminLimit,(req,res)=>{
- const users=db.prepare('SELECT id,email,name,role,status,created_at AS createdAt FROM users ORDER BY created_at DESC').all();res.json({users});
+ const users=db.prepare('SELECT id,email,name,role,status,is_super_admin AS isSuperAdmin,created_at AS createdAt FROM users ORDER BY created_at DESC').all();res.json({users});
 });
 app.post('/api/admin/users',auth,admin,adminLimit,(req,res)=>{
  const email=String(req.body?.email||'').trim().toLowerCase(), name=String(req.body?.name||'').trim(), role=String(req.body?.role||''), status=String(req.body?.status||'Active');
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254) return res.status(400).json({message:'Enter a valid email address.'});
  if(!name||name.length>120) return res.status(400).json({message:'Enter a name up to 120 characters.'});
  if(!ROLES.includes(role)||!STATUSES.includes(status)) return res.status(400).json({message:'Choose a valid role and account status.'});
- try {const id=crypto.randomUUID();db.prepare('INSERT INTO users(id,email,name,role,status) VALUES(?,?,?,?,?)').run(id,email,name,role,status);res.status(201).json({user:db.prepare('SELECT id,email,name,role,status FROM users WHERE id=?').get(id)});}
- catch(e){if(String(e.code).startsWith('SQLITE_CONSTRAINT'))return res.status(409).json({message:'An account with this email already exists.'});console.error(e);res.status(500).json({message:'Could not create account.'});}
+ if(role==='UniversityAdmin' && status!=='Active') return res.status(400).json({message:'A University Administrator account must be Active.'});
+ try {
+  const id=crypto.randomUUID();
+  db.transaction(()=>{db.prepare('INSERT INTO users(id,email,name,role,status) VALUES(?,?,?,?,?)').run(id,email,name,role,status);writeAdminAudit(req.user.id,id,'USER_CREATED',{email,name,role,status});})();
+  res.status(201).json({user:db.prepare('SELECT id,email,name,role,status,is_super_admin FROM users WHERE id=?').get(id)});
+ } catch(e){if(String(e.code).startsWith('SQLITE_CONSTRAINT'))return res.status(409).json({message:'An account with this email already exists.'});console.error(e);res.status(500).json({message:'Could not create account.'});}
+});
+app.put('/api/admin/users/:id',auth,admin,adminLimit,(req,res)=>{
+ const targetId=String(req.params.id||''), role=String(req.body?.role||''), status=String(req.body?.status||'');
+ if(!ROLES.includes(role)||!STATUSES.includes(status)) return res.status(400).json({message:'Choose a valid role and account status.'});
+ if(targetId===req.user.id) return res.status(403).json({message:'You cannot change your own role or account status.'});
+ const target=db.prepare('SELECT id,email,name,role,status,is_super_admin FROM users WHERE id=?').get(targetId);
+ if(!target) return res.status(404).json({message:'Account not found.'});
+ if(target.is_super_admin) return res.status(403).json({message:'This protected Super Administrator account cannot be modified here.'});
+ if(role==='UniversityAdmin' && status!=='Active') return res.status(400).json({message:'A University Administrator account must be Active.'});
+ try {
+  db.transaction(()=>{db.prepare('UPDATE users SET role=?,status=? WHERE id=?').run(role,status,targetId);writeAdminAudit(req.user.id,targetId,'USER_UPDATED',{before:{role:target.role,status:target.status},after:{role,status}});})();
+  res.json({user:db.prepare('SELECT id,email,name,role,status,is_super_admin FROM users WHERE id=?').get(targetId)});
+ } catch(e){console.error('Admin user update failed:',e);res.status(500).json({message:'Could not update this account.'});}
+});
+app.get('/api/admin/audit-log',auth,admin,adminLimit,(req,res)=>{
+ const entries=db.prepare('SELECT a.id,a.action,a.details,a.created_at AS createdAt,actor.name AS actorName,actor.email AS actorEmail,target.name AS targetName,target.email AS targetEmail FROM admin_audit_log a JOIN users actor ON actor.id=a.actor_id LEFT JOIN users target ON target.id=a.target_user_id ORDER BY a.created_at DESC LIMIT 100').all();
+ res.json({entries:entries.map(entry=>({...entry,details:JSON.parse(entry.details)}))});
 });
 
 function studentOnly(req,res,next) {

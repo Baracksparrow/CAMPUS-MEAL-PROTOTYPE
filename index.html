@@ -428,13 +428,14 @@
       <nav class="sidebar-nav">
         <button class="nav-item active" data-view="admin-users"><span class="nav-icon">👥</span> Users</button>
         <button class="nav-item" data-view="admin-roles"><span class="nav-icon">🔑</span> Roles</button>
+        <button class="nav-item" data-view="admin-audit"><span class="nav-icon">🛡️</span> Audit Log</button>
       </nav>
       <div class="sidebar-footer">
         <div class="user-chip">
           <span class="avatar">EN</span>
           <div>
-            <strong>You</strong>
-            <small>University Administrator</small>
+            <strong>University Admin</strong>
+            <small>Super Administrator</small>
           </div>
         </div>
         <button id="logout-admin" class="btn-ghost btn-sm">Switch Role</button>
@@ -450,31 +451,38 @@
 </div>
       </header>
       <div id="admin-users" class="view active">
+        <div class="admin-intro"><div><span class="admin-kicker">SYSTEM CONTROL</span><h3>Manage CampusMeal accounts</h3><p>Create accounts, assign access levels and control account status.</p></div><span class="admin-authority">Full administrator access</span></div>
         <div class="stats-row">
           <div class="stat-card glass"><span class="stat-label">Students</span><strong class="stat-value" id="admin-students">0</strong></div>
           <div class="stat-card glass"><span class="stat-label">Cashiers</span><strong class="stat-value" id="admin-cashiers">0</strong></div>
           <div class="stat-card glass"><span class="stat-label">Managers</span><strong class="stat-value" id="admin-managers">0</strong></div>
           <div class="stat-card glass"><span class="stat-label">Admins</span><strong class="stat-value" id="admin-admins">0</strong></div>
         </div>
-        <div class="table-card glass">
-          <h4>Group Accounts</h4>
-          <div class="table-wrap">
-            <table id="users-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Notes</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
+        <div class="admin-create-card glass">
+          <div class="admin-section-heading"><div><h4>Create account</h4><p>Register a user before they sign in with Google.</p></div><span>NEW USER</span></div>
+          <form id="admin-create-user-form" class="admin-create-form">
+            <label>Full name<input id="new-user-name" name="name" maxlength="120" autocomplete="name" placeholder="Enter user full name" required /></label>
+            <label>Email address<input id="new-user-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com" required /></label>
+            <label>Role<select id="new-user-role" name="role" required><option value="Student">Student</option><option value="Cashier">Cashier</option><option value="Manager">Manager</option><option value="UniversityAdmin">University Administrator</option></select></label>
+            <label>Initial status<select id="new-user-status" name="status" required><option value="Active">Active</option><option value="Pending">Pending</option><option value="Suspended">Suspended</option><option value="Locked">Locked</option></select></label>
+            <button class="btn-primary" type="submit">＋ Create account</button>
+          </form>
+          <p class="admin-security-note">New accounts can sign in only when their Google email matches the registered account and their status is Active.</p>
+        </div>
+        <div class="table-card glass admin-account-card">
+          <div class="admin-section-heading"><div><h4>Registered accounts</h4><p>Search accounts and save role or status changes.</p></div></div>
+          <div class="admin-filters">
+            <input id="admin-user-search" type="search" placeholder="Search name, email or role…" aria-label="Search accounts" />
+            <select id="admin-role-filter" aria-label="Filter by role"><option value="all">All roles</option><option value="Student">Student</option><option value="Cashier">Cashier</option><option value="Manager">Manager</option><option value="UniversityAdmin">University Admin</option></select>
+            <select id="admin-status-filter" aria-label="Filter by status"><option value="all">All statuses</option><option value="Active">Active</option><option value="Pending">Pending</option><option value="Suspended">Suspended</option><option value="Locked">Locked</option></select>
           </div>
+          <div class="table-wrap"><table id="users-table"><thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody></tbody></table></div>
         </div>
       </div>
-      <div id="admin-roles" class="view">
-        <div class="roles-grid" id="roles-overview"></div>
+      <div id="admin-roles" class="view"><div class="roles-grid" id="roles-overview"></div></div>
+      <div id="admin-audit" class="view">
+        <div class="admin-intro"><div><span class="admin-kicker">SECURITY & ACCOUNTABILITY</span><h3>Administrative audit history</h3><p>Account-management actions are recorded and cannot be edited or deleted through the application.</p></div></div>
+        <div class="table-card glass"><div class="table-wrap"><table id="admin-audit-table"><thead><tr><th>Date</th><th>Performed by</th><th>Action</th><th>Target / Details</th></tr></thead><tbody></tbody></table></div></div>
       </div>
     </main>
   </section>
