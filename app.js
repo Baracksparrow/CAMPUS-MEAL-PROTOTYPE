@@ -1134,7 +1134,7 @@
     } catch(error) { toast(error.message,'error'); }
   }
   async function createAdminUser(event) {
-    event.preventDefault(); const form=event.currentTarget; const submit=form.querySelector('[type="submit"]); submit.disabled=true;
+    event.preventDefault(); const form=event.currentTarget; const submit=form.querySelector('[type="submit"]'); submit.disabled=true;
     try {
       await adminApi('/api/admin/users',{method:'POST',body:JSON.stringify({name:$('#new-user-name').value.trim(),email:$('#new-user-email').value.trim(),role:$('#new-user-role').value,status:$('#new-user-status').value})});
       form.reset(); $('#new-user-status').value='Active'; toast('Account created successfully.','success'); await renderAdmin();
